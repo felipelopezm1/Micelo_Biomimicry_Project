@@ -102,8 +102,11 @@
 }
 .panel__title {
   margin-top: var(--space-2);
-  font-size: var(--text-3xl);
+  /* the shared h2 size, shrinking on a narrow phone so a long word of a title ("Transdisciplinares",
+     "reafirmación") stays whole; a word that still cannot fit breaks rather than run out of the panel */
+  font-size: min(var(--text-3xl), 0.5rem + 7.2vw);
   line-height: 1.08;
+  overflow-wrap: break-word;
 }
 .panel__title:focus {
   outline: none;

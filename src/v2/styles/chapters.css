@@ -84,7 +84,10 @@
 }
 .threshold__title {
   margin-top: var(--space-3);
-  font-size: var(--text-4xl);
+  /* the shared h1 size, but on a narrow phone it shrinks with the screen, so the longest word of a
+     chapter name ("Universidades", "Publicaciones") stays whole inside the plate at 320 px */
+  font-size: min(var(--text-4xl), 0.75rem + 7.6vw);
+  overflow-wrap: break-word;
   line-height: var(--leading-tight);
   font-weight: var(--weight-bold);
 }

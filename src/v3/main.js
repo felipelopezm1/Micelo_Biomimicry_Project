@@ -634,6 +634,35 @@ let returnY = 0;
 let settle = null;
 
 /**
+ * Stepping back over a panel's entries lands on the entry the reader opened
+ * it from, and the browser would put back the scroll it noted for that entry
+ * (or scroll to its fragment: #contenido after the skip link, a chapter
+ * chosen from the list), after the page has put the reader back. So the
+ * browser's own restoration is off from the moment a panel is pushed until
+ * the step back is done, and on again afterwards (fragments the reader steps
+ * through on the page keep their place as before).
+ */
+let scrollHeld = false;
+function holdScroll() {
+  if (scrollHeld || !('scrollRestoration' in window.history)) return;
+  try {
+    window.history.scrollRestoration = 'manual';
+    scrollHeld = true;
+  } catch {
+    /* the browser keeps its own */
+  }
+}
+function releaseScroll() {
+  if (!scrollHeld || state.panel) return;
+  scrollHeld = false;
+  try {
+    window.history.scrollRestoration = 'auto';
+  } catch {
+    /* nothing to give back */
+  }
+}
+
+/**
  * A panel changes its own address (a filter of the publications, a group of
  * the members): `push` makes a step that Back undoes, otherwise the address
  * is only corrected. The panel stays as it is; nothing is rebuilt.
@@ -642,6 +671,7 @@ function panelStep(hash, { push = true } = {}) {
   const href = `#${hash}`;
   if (href === window.location.hash) return;
   const h = window.history.state || {};
+  if (push) holdScroll();
   if (push) window.history.pushState({ v3panel: (h.v3panel || 0) + 1, v3cold: Boolean(h.v3cold) }, '', href);
   else window.history.replaceState(h, '', href);
   const r = parseHash(href);
@@ -702,12 +732,41 @@ function closePanel({ keepHash = false } = {}) {
       // the browser would then move the focus there, so it is put back once the step is done
       settle = { el: opener && document.contains(opener) ? opener : null, y: returnY };
       window.history.go(-h.v3panel);
-    } else window.history.replaceState({}, '', `#${returnTo || CHAPTERS[state.chapter].id}`);
-  }
+    } else {
+      window.history.replaceState({}, '', `#${returnTo || CHAPTERS[state.chapter].id}`);
+      releaseScroll();
+    }
+  } else window.setTimeout(releaseScroll, 150); // the browser has already stepped (Back, or another address)
   state.scene?.setPaused(state.mode !== 'bosque');
   const back = opener && document.contains(opener) ? opener : $('[data-main]');
   opener = null;
   back?.focus?.({ preventScroll: true });
+}
+
+/**
+ * Once the browser has stepped back to the reader's entry (by closePanel's
+ * history.go or the browser's own Back): the place and the focus again right
+ * after (a task, not a frame: a busy scene can hold frames back for a
+ * second), on the next frame and once the hashchange that follows has run;
+ * then the browser's own scroll restoration is given back.
+ */
+function afterStep(s) {
+  const put = () => {
+    if (state.panel) return;
+    if (Math.abs(window.scrollY - s.y) > 1) window.scrollTo({ top: s.y, behavior: 'instant' });
+    if (s.el && document.contains(s.el) && document.activeElement !== s.el) s.el.focus({ preventScroll: true });
+  };
+  window.setTimeout(put, 0);
+  requestAnimationFrame(() => {
+    put();
+    requestAnimationFrame(() => {
+      put();
+      window.setTimeout(() => {
+        put();
+        releaseScroll();
+      }, 120);
+    });
+  });
 }
 
 function route({ fromLoad = false } = {}) {
@@ -745,16 +804,7 @@ function bindOnce() {
   window.addEventListener('popstate', () => {
     const s = settle;
     settle = null;
-    if (!s || state.panel) return;
-    // right after the browser has moved to the old address (a task, not a frame: a busy scene can
-    // hold frames back for a second), and once more on the next frame
-    const put = () => {
-      if (state.panel) return;
-      if (Math.abs(window.scrollY - s.y) > 1) window.scrollTo({ top: s.y, behavior: 'instant' });
-      if (s.el && document.contains(s.el) && document.activeElement !== s.el) s.el.focus({ preventScroll: true });
-    };
-    window.setTimeout(put, 0);
-    requestAnimationFrame(put);
+    if (s && !state.panel) afterStep(s);
   });
 
   for (const b of $$('[data-lang]')) b.addEventListener('click', () => setLang(b.dataset.lang));
@@ -821,6 +871,7 @@ function bindOnce() {
     e.preventDefault();
     if (href !== window.location.hash) {
       const h = window.history.state || {};
+      holdScroll();
       window.history.pushState({ v3panel: (h.v3panel || 0) + 1, v3cold: Boolean(h.v3cold) }, '', href);
     }
     route();

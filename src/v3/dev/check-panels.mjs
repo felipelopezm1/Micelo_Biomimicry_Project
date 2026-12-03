@@ -4,6 +4,10 @@
  * has its own address and opens again from that address after a reload, it
  * closes with its button, with Escape and with the browser's Back and leaves
  * the reader where they were (its control sits where it sat in the window), and the page behind does not scroll under it.
+ * And once more from an address that names a place on the page (#contenido
+ * after the skip link, #biblioteca from the chapter list): a far panel closed
+ * each of the three ways, as the first close on a fresh page, leaves the page
+ * where it was (within 10 px) with its opener focused and on screen.
  *
  *   node src/v3/dev/check-panels.mjs [lectura|bosque] [phone|desktop]
  */
@@ -158,6 +162,55 @@ for (const mode of modes) {
     }
     if (errors.length) console.log(`  page problems (${mode}/${size}):\n   - ${[...new Set(errors)].slice(0, 10).join('\n   - ')}`);
     await ctx.close();
+
+    // from an address with a fragment: the browser must not put back that entry's old scroll
+    for (const from of ['skip', 'rail']) {
+      for (const how of ['escape', 'button', 'back']) {
+        const name = `${from === 'skip' ? '#contenido' : '#biblioteca'} then #panel-glosario, closed by ${how}`;
+        let ok = false;
+        let note = '';
+        const f = await open(browser, query, { viewport: VIEWPORTS[size], context: { hasTouch: size !== 'desktop' } });
+        try {
+          const p = f.page;
+          if (from === 'skip') {
+            await p.keyboard.press('Tab');
+            await p.keyboard.press('Enter');
+          } else {
+            if (await p.locator('[data-rail-toggle]').isVisible()) await p.locator('[data-rail-toggle]').click();
+            await p.locator('[data-rail] a[href="#biblioteca"]').click();
+          }
+          await p.waitForTimeout(400);
+          const hash0 = await p.evaluate(() => window.location.hash);
+          if (hash0 !== (from === 'skip' ? '#contenido' : '#biblioteca')) throw new Error(`the address is ${hash0 || 'bare'}`);
+          const far = p.locator('main a.js-panel[href="#panel-glosario"]:not(.hotspot)').first();
+          await far.scrollIntoViewIfNeeded();
+          await p.waitForTimeout(300);
+          const y0 = await p.evaluate(() => Math.round(window.scrollY));
+          if (y0 < 2000) throw new Error(`the panel's control is not far down (y ${y0})`);
+          const box = await far.boundingBox();
+          await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+          await p.waitForFunction(() => document.querySelector('dialog[data-panel]').open, null, { timeout: 3000 });
+          await p.waitForTimeout(200);
+          if (how === 'escape') await p.keyboard.press('Escape');
+          else if (how === 'button') await p.locator('[data-panel-close]').click();
+          else await p.goBack();
+          await p.waitForTimeout(700);
+          const r = await p.evaluate(() => {
+            const a = document.activeElement;
+            const b = a.getBoundingClientRect();
+            return { open: document.querySelector('dialog[data-panel]').open, y: Math.round(window.scrollY), hash: window.location.hash, focus: a.getAttribute('href') || a.tagName, onscreen: b.bottom > 0 && b.top < window.innerHeight, restoration: window.history.scrollRestoration };
+          });
+          ok = !r.open && Math.abs(r.y - y0) <= 10 && r.hash === hash0 && r.focus === '#panel-glosario' && r.onscreen && r.restoration === 'auto';
+          note = `y ${y0}->${r.y} hash=${r.hash} focus=${r.focus} onscreen=${r.onscreen} restoration=${r.restoration}`;
+        } catch (error) {
+          note = String(error.message || error).split('\n')[0];
+        }
+        await f.ctx.close();
+        if (!ok) failed += 1;
+        rows.push({ mode, size, panel: name, ok });
+        console.log(`${ok ? 'PASS' : 'FAIL'} ${mode}/${size} ${name}  (${note})`);
+      }
+    }
   }
 }
 await browser.close();
