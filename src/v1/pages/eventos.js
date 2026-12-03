@@ -3,7 +3,7 @@ import { h, icon, pad2 } from '../lib/html.js';
 import { href } from '../site.js';
 import { pageHead, sectionHead, gallery, linkList, more } from '../parts.js';
 import { timeline, bindTimelines } from '../timeline.js';
-import { bindZoom } from '../ui.js';
+import { zoom, img } from '../media.js';
 import { eventDatePlate, isPast } from './home.js';
 
 export const title = (ctx) => ctx.c.events.title;
@@ -26,11 +26,11 @@ function symposiumPanel(s, ctx) {
       </dl>
       <p class="symposium__sum">${s.summary}</p>
       ${s.body.length ? h`<details class="more"><summary><span>${c.ui.readMore}</span>${icon('down', 16)}</summary><div class="prose">${s.body.map((p) => h`<p>${p}</p>`)}</div></details>` : ''}
-      ${linkList(s.links, ctx)}
+      ${linkList(s.links, ctx, '', { group: `simposio-${s.id}-videos` })}
     </div>
-    <div class="symposium__media">
-      ${poster ? h`<a class="symposium__poster" href="${poster}" data-zoom data-alt="${s.name} · ${t('image.n')} 1 ${t('of')} ${s.images.length}"><img src="${poster}" alt="${s.name} · ${t('image.n')} 1 ${t('of')} ${s.images.length}" loading="lazy" decoding="async" /></a>` : ''}
-      ${rest.length ? h`<ul class="gallery gallery--small" role="list">${rest.map((src, i) => h`<li><a href="${src}" data-zoom data-alt="${s.name} · ${t('image.n')} ${i + 2} ${t('of')} ${s.images.length}"><img src="${src}" alt="${s.name} · ${t('image.n')} ${i + 2} ${t('of')} ${s.images.length}" loading="lazy" decoding="async" /></a></li>`)}</ul>` : ''}
+    <div class="symposium__media" data-lightbox-group="simposio-${s.id}">
+      ${poster ? zoom(poster, { cls: 'symposium__poster', alt: `${s.name} · ${t('image.n')} 1 ${t('of')} ${s.images.length}` }) : ''}
+      ${rest.length ? h`<ul class="gallery gallery--small" role="list">${rest.map((src, i) => h`<li>${zoom(src, { alt: `${s.name} · ${t('image.n')} ${i + 2} ${t('of')} ${s.images.length}` })}</li>`)}</ul>` : ''}
     </div>
   </article>`;
 }
@@ -40,7 +40,7 @@ function activityCard(a, ctx, kindLabel) {
   const speakers = (a.speakers || []).map((s) => (typeof s === 'string' ? { name: s, role: null } : s));
   return h`
   <li class="activity" id="${a.id}">
-    ${a.image ? h`<a class="activity__media" href="${a.image}" data-zoom data-alt="${t('poster.of')} ${a.title}"><img src="${a.image}" alt="${t('poster.of')} ${a.title}" loading="lazy" decoding="async" /></a>` : h`<span class="activity__media activity__media--blank" aria-hidden="true">${icon('calendar', 28)}</span>`}
+    ${a.image ? zoom(a.image, { cls: 'activity__media', alt: `${t('poster.of')} ${a.title}` }) : h`<span class="activity__media activity__media--blank" aria-hidden="true">${icon('calendar', 28)}</span>`}
     <div class="activity__body">
       <p class="meta-line"><span class="tag tag--pollen">${kindLabel}</span><span>${a.dates}</span></p>
       ${a.dateDoubt ? h`<p class="doubt">${icon('calendar', 15)}<span>${t('events.doubt')}</span></p>` : ''}
@@ -56,7 +56,7 @@ function activityCard(a, ctx, kindLabel) {
             </details>`
           : ''
       }
-      ${linkList(a.links, ctx)}
+      ${linkList(a.links, ctx, '', { group: `${a.id}-videos` })}
     </div>
   </li>`;
 }
@@ -80,7 +80,7 @@ export function render(ctx) {
   <section class="sheet sheet--wash-teal" id="destacado" data-chapter="${c.ui.sections.featured}" data-reveal>
     ${sectionHead({ num: '01', eyebrow: isPast(event.date) ? t('event.held') : t('event.next'), title: c.ui.sections.featured })}
     <article class="feature">
-      <a class="feature__media" href="${href('evento')}" tabindex="-1" aria-hidden="true"><img src="${event.cover}" alt="" loading="lazy" decoding="async" /></a>
+      <a class="feature__media" href="${href('evento')}" tabindex="-1" aria-hidden="true">${img(event.cover)}</a>
       <div class="feature__body">
         ${eventDatePlate(event, lang)}
         <p class="feature__kind">${event.format}</p>
@@ -126,6 +126,5 @@ export function render(ctx) {
 }
 
 export function mount(root, ctx) {
-  bindZoom(root, { closeLabel: ctx.c.ui.close });
   bindTimelines(root);
 }

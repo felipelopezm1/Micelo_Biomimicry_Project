@@ -1,5 +1,5 @@
 /** 8 · Eventos: the featured day, the five symposia as a journey, courses and other activities. */
-import { esc, icon, img, link, niceDate } from '../util.js';
+import { esc, icon, img, link, zoom, niceDate } from '../util.js';
 import { threshold } from './common.js';
 
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -78,7 +78,7 @@ export function html(ctx) {
       <li class="stop" id="simposio-ancla-${esc(s.id)}">
         <div class="stop__mark" aria-hidden="true"><span class="stop__node"></span><span class="stop__year">${esc(s.year)}</span></div>
         <article class="stop__card plate">
-          <div class="stop__img">${s.images[0] ? img(s.images[0], '') : ''}</div>
+          <div class="stop__img">${s.images[0] ? zoom(s.images[0], img(s.images[0], ''), { label: `${t.viewImage}: ${s.name}`, group: 'eventos-simposios', className: 'zoom--fill' }) : ''}</div>
           <div class="stop__text">
             <p class="mono-label">${esc(s.edition)} · ${esc(s.city)}, ${esc(s.country)} · <time datetime="${esc(s.dateStart)}">${esc(s.dates)}</time></p>
             <h4 class="stop__title">${esc(s.name)}</h4>

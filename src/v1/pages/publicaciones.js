@@ -6,7 +6,8 @@
 import { h, raw, icon, norm, link } from '../lib/html.js';
 import { href } from '../site.js';
 import { pageHead, sectionHead, docAction, more } from '../parts.js';
-import { readQuery, writeQuery, paginationHTML, clampPage, bindZoom } from '../ui.js';
+import { readQuery, writeQuery, paginationHTML, clampPage } from '../ui.js';
+import { zoom } from '../media.js';
 import { swapIn, refresh } from '../fx.js';
 
 export const title = (ctx) => ctx.c.publications.title;
@@ -41,7 +42,7 @@ function filter(c, s) {
 
 function cover(item, ctx, catName) {
   return item.cover
-    ? h`<a class="pub__cover" href="${item.cover}" data-zoom data-alt="${ctx.t('cover.of')} ${item.title}"><img src="${item.cover}" alt="${ctx.t('cover.of')} ${item.title}" loading="lazy" decoding="async" /></a>`
+    ? zoom(item.cover, { cls: 'pub__cover', alt: `${ctx.t('cover.of')} ${item.title}`, group: 'catalogo' })
     : h`<span class="pub__cover pub__cover--blank pub__cover--${CAT_TONE[item.category]}" aria-hidden="true"><span class="pub__cover-k">${catName}</span><span class="pub__cover-y">${item.year || ''}</span>${icon('doc', 26)}</span>`;
 }
 
@@ -145,7 +146,7 @@ export function render(ctx) {
         ? h`
     <article class="issue issue--toc">
       <div class="issue__side">
-        <a class="issue__cover" href="${latest.cover}" data-zoom data-alt="${t('cover.of')} ${latest.title}"><img src="${latest.cover}" alt="${t('cover.of')} ${latest.title}" loading="lazy" decoding="async" /></a>
+        ${zoom(latest.cover, { cls: 'issue__cover', alt: `${t('cover.of')} ${latest.title}` })}
         <p class="issue__actions">${docAction(latest, ctx, { cls: 'btn' })}</p>
       </div>
       <div class="issue__body">
@@ -222,7 +223,6 @@ export function render(ctx) {
 
 export function mount(root, ctx) {
   const { c } = ctx;
-  bindZoom(root, { closeLabel: c.ui.close });
   const s = state(c);
   const form = root.querySelector('[data-toolbar]');
   const out = root.querySelector('[data-results]');

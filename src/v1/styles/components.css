@@ -546,20 +546,6 @@
   background: var(--brand);
   color: var(--on-brand);
 }
-.zoom img {
-  width: auto;
-  max-width: 100%;
-  max-height: calc(100vh - 11rem);
-  margin-inline: auto;
-  border-radius: var(--radius-sm);
-}
-.zoom figcaption {
-  max-width: none;
-  margin-top: var(--space-3);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  text-align: center;
-}
 .bio__head {
   display: flex;
   align-items: center;
@@ -975,6 +961,25 @@ details.more > :not(summary) {
 .portrait--lg {
   width: 6.5rem;
   height: 6.5rem;
+}
+/* a portrait that opens large in the lightbox */
+a.portrait--open {
+  cursor: zoom-in;
+  transition: box-shadow var(--dur-fast) var(--ease-out);
+}
+a.portrait--open img {
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+a.portrait--open:hover {
+  box-shadow: 0 0 0 2px var(--brand);
+}
+a.portrait--open:hover img {
+  transform: scale(1.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  a.portrait--open:hover img {
+    transform: none;
+  }
 }
 .portrait--initials {
   display: grid;

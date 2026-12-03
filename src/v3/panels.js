@@ -4,7 +4,7 @@
  * opens in one <dialog>, each with its own hash address. The native dialog
  * traps the focus and closes on Escape; the opener gets the focus back.
  */
-import { esc, link, paras, img, fmtDate, fold, flatInstitutions, initials, fileKind } from './util.js';
+import { esc, link, mediaLink, paras, img, pic, fmtDate, fold, flatInstitutions, initials, fileKind } from './util.js';
 import { REGION_TONE, NUCLEUS_TONES } from './chapters.js';
 import { eventICS, downloadText } from './ics.js';
 
@@ -31,10 +31,10 @@ const meta = (parts) => {
   return list.length ? `<p class="meta">${list.map(esc).join(' · ')}</p>` : '';
 };
 
-function personCard(p, c, { bio = false } = {}) {
+function personCard(p, c, s, { bio = false } = {}) {
   const group = c.ui.memberGroups[p.group] || '';
   const face = p.image
-    ? img(p.image, '', { cls: 'face face--lg', w: 120, h: 120 })
+    ? pic(p.image, `${s.zoom}: ${p.name}`, { cls: 'face face--lg', w: 120, h: 120, wrap: 'lb-pic--face' })
     : `<span class="face face--lg face--blank" aria-hidden="true">${esc(initials(p.name))}</span>`;
   return `<li class="person">
     ${face}
@@ -103,7 +103,7 @@ export function buildPanel(route, c, s, lang, nav = {}) {
       kicker: `${list.length} · ${c.network.title}`,
       home: 'la-ceiba',
       html: `<p class="panel__lede">${esc(s.foundersLede)}</p><ul role="list" class="people people--bio">${list
-        .map((p) => personCard({ ...p, group: 'founder' }, c, { bio: true }))
+        .map((p) => personCard({ ...p, group: 'founder' }, c, s, { bio: true }))
         .join('')}</ul>`,
     };
   }
@@ -153,7 +153,7 @@ export function buildPanel(route, c, s, lang, nav = {}) {
           listEl.innerHTML = hits.length
             ? hits
                 .slice(0, shown)
-                .map((p) => personCard(p, c))
+                .map((p) => personCard(p, c, s))
                 .join('')
             : `<li class="empty">${esc(ui.none)}</li>`;
           count.textContent = s.membersCount(Math.min(shown, hits.length), hits.length);
@@ -332,7 +332,7 @@ export function buildPanel(route, c, s, lang, nav = {}) {
       kicker: cat?.name || c.publications.title,
       home: 'biblioteca',
       html: `<div class="pub-detail">
-        <div class="pub-detail__cover">${it.cover ? img(it.cover, '', { w: 300, h: 424 }) : `<span class="pub__nocover pub__nocover--big" aria-hidden="true">${esc(fileKind(it.file || it.url) || 'DOC')}</span>`}</div>
+        <div class="pub-detail__cover">${it.cover ? pic(it.cover, `${s.zoom}: ${it.title}`, { w: 300, h: 424 }) : `<span class="pub__nocover pub__nocover--big" aria-hidden="true">${esc(fileKind(it.file || it.url) || 'DOC')}</span>`}</div>
         <div class="pub-detail__body">
           ${it.subtitle ? `<p class="panel__lede">${esc(it.subtitle)}</p>` : ''}
           <p>${esc(it.summary)}</p>
@@ -411,10 +411,10 @@ export function buildPanel(route, c, s, lang, nav = {}) {
       html: `<div class="nucleus-detail nucleus-detail--${NUCLEUS_TONES[index]}">
         <p class="panel__lede">${esc(n.summary)}</p>
         ${paras(n.body)}
-        ${pics.length ? `<div class="gallery gallery--panel">${pics.map((src) => img(src, '')).join('')}</div>` : ''}
+        ${pics.length ? `<div class="gallery gallery--panel">${pics.map((src, i) => pic(src, `${s.zoom}: ${n.name} (${i + 1})`)).join('')}</div>` : ''}
         ${
           n.videos.length
-            ? `<h3>${esc(s.videos)}</h3><ul class="links" role="list">${n.videos.map((v) => `<li>${link(v.url, v.title, { s, cls: 'textlink' })}</li>`).join('')}</ul>`
+            ? `<h3>${esc(s.videos)}</h3><ul class="links" role="list">${n.videos.map((v) => `<li>${mediaLink(v.url, v.title, { s, cls: 'textlink' })}</li>`).join('')}</ul>`
             : ''
         }
         ${!n.body.length ? `<p class="note">${esc(s.nucleusNoBody)}</p>` : ''}
@@ -442,10 +442,10 @@ export function buildPanel(route, c, s, lang, nav = {}) {
         </dl>
         <p>${esc(sy.summary)}</p>
         ${paras(sy.body)}
-        ${sy.images.length ? `<div class="gallery gallery--panel">${sy.images.map((src) => img(src, '')).join('')}</div>` : ''}
+        ${sy.images.length ? `<div class="gallery gallery--panel">${sy.images.map((src, i) => pic(src, `${s.zoom}: ${sy.name} (${i + 1})`)).join('')}</div>` : ''}
         ${
           sy.links.length
-            ? `<h3>${esc(s.symposiumLinks)}</h3><ul class="links" role="list">${sy.links.map((l) => `<li>${link(l.url, l.label, { s, cls: 'textlink' })}</li>`).join('')}</ul>`
+            ? `<h3>${esc(s.symposiumLinks)}</h3><ul class="links" role="list">${sy.links.map((l) => `<li>${mediaLink(l.url, l.label, { s, cls: 'textlink' })}</li>`).join('')}</ul>`
             : ''
         }
         <nav class="pager" aria-label="${esc(ui.sections.symposia)}">${c.events.symposia
@@ -480,11 +480,11 @@ export function buildPanel(route, c, s, lang, nav = {}) {
             ${speakers.length ? `<h3>${esc(ui.speakers)}</h3><ul class="speakers" role="list">${speakers.join('')}</ul>` : ''}
             ${
               k.links?.length
-                ? `<h3>${esc(s.symposiumLinks)}</h3><ul class="links" role="list">${k.links.map((l) => `<li>${link(l.url, l.label, { s, cls: 'textlink' })}</li>`).join('')}</ul>`
+                ? `<h3>${esc(s.symposiumLinks)}</h3><ul class="links" role="list">${k.links.map((l) => `<li>${mediaLink(l.url, l.label, { s, cls: 'textlink' })}</li>`).join('')}</ul>`
                 : ''
             }
           </div>
-          ${k.image ? `<figure class="poster">${img(k.image, '')}</figure>` : ''}
+          ${k.image ? `<figure class="poster">${pic(k.image, `${s.zoom}: ${k.title}`)}</figure>` : ''}
         </div>`,
     };
   }
@@ -526,7 +526,7 @@ export function buildPanel(route, c, s, lang, nav = {}) {
           `<li><span class="meta">${esc(fmtDate(r.date, lang))} · ${esc(ui.eventKinds[r.kind] || r.kind)}</span><strong>${esc(r.title)}</strong><span lang="eu" class="prog__eu">${esc(r.titleEu)}</span></li>`,
       )
       .join('');
-    const streams = f.stream.map((x) => `<li>${link(x.url, `${ui.watchLive}: ${x.label}`, { s, cls: 'btn btn--ghost btn--small' })}</li>`).join('');
+    const streams = f.stream.map((x) => `<li>${mediaLink(x.url, `${ui.watchLive}: ${x.label}`, { s, cls: 'btn btn--ghost btn--small' })}</li>`).join('');
     return {
       title: f.title,
       kicker: `${s.eventsFeatured} · ${f.dateLabel}`,
@@ -550,7 +550,7 @@ export function buildPanel(route, c, s, lang, nav = {}) {
         <div class="event__actions">
           <button type="button" class="btn" data-ics>${esc(s.eventCalendar)}</button>
           ${link(f.file, s.eventPdf, { s, cls: 'btn btn--ghost' })}
-          ${link(f.poster, s.eventPoster, { s, cls: 'btn btn--ghost' })}
+          ${mediaLink(f.poster, s.eventPoster, { s, cls: 'btn btn--ghost' })}
           <span class="visually-hidden" role="status" aria-live="polite" data-ics-status></span>
         </div>
 
@@ -590,7 +590,7 @@ export function buildPanel(route, c, s, lang, nav = {}) {
 
         <section class="event__section" aria-labelledby="ev-poster">
           <h3 id="ev-poster">${esc(s.eventOriginal)}</h3>
-          <details class="more"><summary>${esc(ui.open)}</summary><figure class="poster poster--full">${img(f.poster, s.eventPosterAlt)}</figure></details>
+          <details class="more"><summary>${esc(ui.open)}</summary><figure class="poster poster--full">${pic(f.poster, `${s.zoom}: ${s.eventPosterAlt}`)}</figure></details>
         </section>
       </div>`,
       wire(root) {

@@ -36,7 +36,7 @@ export function html(ctx) {
   const logos = m.institutions
     .map((i) => {
       const inner = `<span class="logo__img">${img(i.logo, '')}</span><span class="logo__name">${esc(i.name)}</span><span class="logo__meta">${esc([m.institutionTypes[i.type], i.country].filter(Boolean).join(' · '))}</span>`;
-      return `<li class="logo">${i.url ? link(i.url, inner, { t, raw: true, mark: false, className: 'logo__link' }) : `<span class="logo__link">${inner}</span>`}</li>`;
+      return `<li class="logo" data-lightbox="off">${i.url ? link(i.url, inner, { t, raw: true, mark: false, className: 'logo__link' }) : `<span class="logo__link">${inner}</span>`}</li>`;
     })
     .join('');
 

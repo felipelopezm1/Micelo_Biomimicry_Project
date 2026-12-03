@@ -9,7 +9,7 @@
  *   #simposio-<id>              a symposium
  *   #publicacion-<id>           a publication (and the articles of issue 13)
  */
-import { esc, icon, img, link, paras, niceDate } from './util.js';
+import { esc, icon, img, link, zoom, paras, niceDate } from './util.js';
 import { dateParts } from './chapters/eventos.js';
 import { fruitGlyph } from './chapters/nucleos.js';
 import { zonedInstant, downloadICS } from './ics.js';
@@ -50,7 +50,7 @@ function personPanel(id, ctx) {
     accent: p.group === 'founder' ? 'pollen' : p.group === 'honorary' ? 'spore' : 'moss',
     html: `
     <article class="pp">
-      <div class="pp__img">${img(p.image, '', { eager: true })}</div>
+      <div class="pp__img">${zoom(p.image, img(p.image, '', { eager: true }), { label: `${t.viewImage}: ${p.name}`, className: 'zoom--fill' })}</div>
       <p class="mono-label">${esc(ui.memberGroups[p.group] || p.group)}</p>
       <h2 class="panel__title" id="panel-title" tabindex="-1">${esc(p.name)}</h2>
       <dl class="facts facts--stack">${facts.slice(1).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
@@ -84,7 +84,7 @@ function nucleusPanel(id, ctx) {
       ${
         pictures.length
           ? `<h3 class="mono-label">${esc(t.images)}</h3>
-             <div class="gallery">${pictures.map((src) => `<a class="thumb" href="${esc(src)}" target="_blank" rel="noopener noreferrer">${img(src, '')}<span class="visually-hidden">${esc(t.viewImage)} (${esc(t.newTab)})</span></a>`).join('')}</div>`
+             <div class="gallery">${pictures.map((src) => zoom(src, img(src, ''), { label: `${t.viewImage}: ${n.name}`, group: `nucleo-${n.id}`, className: 'thumb' })).join('')}</div>`
           : ''
       }
       ${
@@ -122,7 +122,7 @@ function symposiumPanel(id, ctx) {
       ${
         s.images.length
           ? `<h3 class="mono-label">${esc(t.images)}</h3>
-             <div class="gallery">${s.images.map((src) => `<a class="thumb" href="${esc(src)}" target="_blank" rel="noopener noreferrer">${img(src, '')}<span class="visually-hidden">${esc(t.viewImage)} (${esc(t.newTab)})</span></a>`).join('')}</div>`
+             <div class="gallery">${s.images.map((src) => zoom(src, img(src, ''), { label: `${t.viewImage}: ${s.name}`, group: `simposio-${s.id}`, className: 'thumb' })).join('')}</div>`
           : ''
       }
     </article>`,
@@ -154,7 +154,7 @@ function publicationPanel(id, ctx) {
     html: `
     <article class="bp">
       <div class="bp__top">
-        ${p.cover ? `<div class="bp__cover">${img(p.cover, '', { eager: true })}</div>` : ''}
+        ${p.cover ? `<div class="bp__cover">${zoom(p.cover, img(p.cover, '', { eager: true }), { label: `${t.viewImage}: ${p.title}`, className: 'zoom--fill' })}</div>` : ''}
         <div>
           <p class="mono-label">${esc(cat)}${p.number ? ` · ${esc(t.issue)} ${esc(p.number)}` : ''}</p>
           <h2 class="panel__title" id="panel-title" tabindex="-1">${esc(p.title)}</h2>
@@ -189,7 +189,7 @@ function logoRow(title, list) {
   return `
   <div class="evp__credits">
     <h4 class="mono-label">${esc(title)}</h4>
-    <ul class="credits" role="list">${list.map((o) => `<li class="credit"><span class="credit__img">${img(o.logo, '')}</span><span class="credit__name">${esc(o.name)}</span></li>`).join('')}</ul>
+    <ul class="credits" role="list" data-lightbox="off">${list.map((o) => `<li class="credit"><span class="credit__img">${img(o.logo, '')}</span><span class="credit__name">${esc(o.name)}</span></li>`).join('')}</ul>
   </div>`;
 }
 
@@ -331,7 +331,7 @@ function eventPanel(ctx) {
         <div>
           <h3 class="evp__h">${esc(t.downloads)}</h3>
           <div class="evp__papers">
-            <a class="thumb thumb--paper" href="${esc(e.poster)}" target="_blank" rel="noopener noreferrer">${img(e.poster, t.posterAlt)}<span class="thumb__cap">${esc(t.poster)}</span></a>
+            ${zoom(e.poster, `${img(e.poster, t.posterAlt)}<span class="thumb__cap">${esc(t.poster)}</span>`, { className: 'thumb thumb--paper' })}
             <a class="thumb thumb--paper" href="${esc(e.file)}" target="_blank" rel="noopener noreferrer">${img(e.cover, t.coverAlt)}<span class="thumb__cap">PDF</span></a>
           </div>
           ${doc ? `<p><a class="arrowlink" href="#publicacion-${esc(doc.id)}" data-open="publicacion-${esc(doc.id)}">${esc(t.seeInPublications)} ${icon('arrow', 16)}</a></p>` : ''}

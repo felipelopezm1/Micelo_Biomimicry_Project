@@ -2,7 +2,7 @@
 import { h, icon, pad2 } from '../lib/html.js';
 import { href } from '../site.js';
 import { pageHead, figure, gallery, linkList, more } from '../parts.js';
-import { bindZoom, bindGlossary, glossify } from '../ui.js';
+import { bindGlossary, glossify } from '../ui.js';
 
 export const title = (ctx) => ctx.c.ui.nav.nuclei;
 export const description = (ctx) => ctx.t('nuclei.lede');
@@ -41,7 +41,7 @@ export function render(ctx) {
 
   ${c.nuclei.map((n, i) => {
     const tone = TONES[i % TONES.length];
-    const media = n.image ? figure({ image: n.image, alt: n.name }) : '';
+    const media = n.image ? figure({ image: n.image, alt: n.name, group: `nucleo-${n.id}` }) : '';
     return h`
     <section class="sheet nucleus nucleus--${tone}${i % 2 ? ' sheet--raised' : ''}" id="${n.id}" data-chapter="${n.shortName}" data-reveal>
       <div class="nucleus__head${media ? ' has-media' : ''}">
@@ -53,8 +53,8 @@ export function render(ctx) {
         ${media}
       </div>
       ${n.body.length ? h`<div class="prose prose--cols">${n.body.map((p) => h`<p>${g(p)}</p>`)}</div>` : ''}
-      ${gallery(n.images, { label: n.name, ctx })}
-      ${n.videos.length ? h`<div class="nucleus__videos"><h3 class="minor-title">${t('nuclei.videos')}</h3>${linkList(n.videos.map((v) => ({ label: v.title, url: v.url })), ctx)}</div>` : ''}
+      ${gallery(n.images, { label: n.name, ctx, group: `nucleo-${n.id}` })}
+      ${n.videos.length ? h`<div class="nucleus__videos"><h3 class="minor-title">${t('nuclei.videos')}</h3>${linkList(n.videos.map((v) => ({ label: v.title, url: v.url })), ctx, '', { group: `nucleo-${n.id}-videos` })}</div>` : ''}
     </section>`;
   })}
 
@@ -65,6 +65,5 @@ export function render(ctx) {
 }
 
 export function mount(root, ctx) {
-  bindZoom(root, { closeLabel: ctx.c.ui.close });
   bindGlossary(root, { glossary: ctx.c.glossary, t: ctx.t, glossaryHref: href('glosario') });
 }

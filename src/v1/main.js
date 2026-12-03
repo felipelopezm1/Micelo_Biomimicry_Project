@@ -10,6 +10,7 @@ import { renderShell, setBackground } from './shell.js';
 import { makeT } from './strings.js';
 import { enter } from './fx.js';
 import { initRail } from './ui.js';
+import { initLightbox } from '../shared/lightbox/lightbox.js';
 
 const page = document.body.dataset.page || 'home';
 const main = document.querySelector('[data-main]');
@@ -20,6 +21,10 @@ const modules = import.meta.glob('./pages/*.js');
 getLang();
 
 setBackground(initBackground(page));
+
+// every picture and video opens on the page, with its title, date and place
+// (src/shared/lightbox): once, for every render; it follows <html lang>
+initLightbox({ version: 'v1', auto: true });
 
 let cleanup = null;
 let dropRail = null;

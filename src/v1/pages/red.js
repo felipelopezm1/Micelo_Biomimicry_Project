@@ -3,7 +3,7 @@ import { h, icon, pad2 } from '../lib/html.js';
 import { href } from '../site.js';
 import { pageHead, sectionHead, figure, gallery, portrait, personPanel, more } from '../parts.js';
 import { timeline, bindTimelines } from '../timeline.js';
-import { bindZoom, bindGlossary, glossify, openPanel } from '../ui.js';
+import { bindGlossary, glossify, openPanel } from '../ui.js';
 
 export const title = (ctx) => ctx.c.network.title;
 export const description = (ctx) => ctx.c.network.lede;
@@ -81,14 +81,15 @@ export function render(ctx) {
       </div>
       <div class="prose">${n.ceiba.body.map((p) => h`<p>${g(p)}</p>`)}</div>
     </div>
-    ${gallery(n.ceiba.images, { label: n.ceiba.title, ctx })}
+    ${gallery(n.ceiba.images, { label: n.ceiba.title, ctx, group: 'ceiba' })}
   </section>
 
   <section class="sheet" id="fundadores" data-chapter="${index[3].label}" data-reveal>
     ${sectionHead({ num: '04', title: c.ui.memberGroups.founder, lede: `${n.founders.length} ${t('red.founders.lede')} ${withBio} ${t('red.founders.bio')}` })}
     <ul class="people people--founders" role="list">
       ${n.founders.map((f, i) => {
-        const body = h`${portrait(f)}<span class="person__text"><span class="person__name">${f.name}</span>${f.role ? h`<span class="person__role">${f.role}</span>` : f.focus ? h`<span class="person__role">${f.focus}</span>` : ''}${f.country ? h`<span class="person__where">${f.country}</span>` : ''}</span>`;
+        // a founder without a biography is not a button: the portrait opens large itself
+        const body = h`${portrait(f, 'md', { open: !f.bio, group: 'fundadores' })}<span class="person__text"><span class="person__name">${f.name}</span>${f.role ? h`<span class="person__role">${f.role}</span>` : f.focus ? h`<span class="person__role">${f.focus}</span>` : ''}${f.country ? h`<span class="person__where">${f.country}</span>` : ''}</span>`;
         return f.bio
           ? h`<li><button type="button" class="person person--open" data-founder="${i}" aria-haspopup="dialog">${body}<span class="person__more">${icon('arrow', 15)}<span class="visually-hidden">${t('red.founders.open')}</span></span></button></li>`
           : h`<li><div class="person">${body}</div></li>`;
@@ -120,7 +121,6 @@ export function render(ctx) {
 
 export function mount(root, ctx) {
   const { c, t } = ctx;
-  bindZoom(root, { closeLabel: c.ui.close });
   bindGlossary(root, { glossary: c.glossary, t, glossaryHref: href('glosario') });
   bindTimelines(root);
   root.addEventListener('click', (event) => {

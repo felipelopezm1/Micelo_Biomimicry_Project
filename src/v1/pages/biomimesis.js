@@ -2,7 +2,8 @@
 import { h, icon, pad2 } from '../lib/html.js';
 import { href } from '../site.js';
 import { pageHead, sectionHead, figure, more } from '../parts.js';
-import { bindZoom, bindGlossary, glossify } from '../ui.js';
+import { bindGlossary, glossify } from '../ui.js';
+import { zoom } from '../media.js';
 
 export const title = (ctx) => ctx.c.biomimesis.title;
 export const description = (ctx) => ctx.c.biomimesis.lede;
@@ -49,7 +50,7 @@ export function render(ctx) {
   <section class="sheet" id="figuras" data-chapter="${index[2].label}" data-reveal>
     ${sectionHead({ num: '03', title: t('bio.figures.title') })}
     <div class="figures">
-      ${b.figures.map((f) => figure({ image: f.image, caption: f.caption }))}
+      ${b.figures.map((f) => figure({ image: f.image, caption: f.caption, group: 'figuras' }))}
     </div>
   </section>
 
@@ -62,7 +63,7 @@ export function render(ctx) {
           <div class="case__media">
             ${
               k.image
-                ? h`<a href="${k.image}" data-zoom data-alt="${k.title}"><img src="${k.image}" alt="${k.title}" loading="lazy" decoding="async" /></a>`
+                ? zoom(k.image, { alt: k.title, group: 'casos' })
                 : h`<div class="case__blank" aria-hidden="true">${icon('play', 28)}</div>`
             }
           </div>
@@ -70,7 +71,7 @@ export function render(ctx) {
             <p class="case__n" aria-hidden="true">${t('bio.case')} ${pad2(i + 1)}</p>
             <h3 class="case__title">${k.title}</h3>
             <p>${g(k.text)}</p>
-            ${k.video ? h`<p><a class="btn btn--quiet btn--sm is-external" href="${k.video}" target="_blank" rel="noopener noreferrer">${icon('play', 15)}<span>${c.ui.watchVideo}</span><span class="visually-hidden"> (${c.ui.external})</span></a></p>` : ''}
+            ${k.video ? h`<p><a class="btn btn--quiet btn--sm" href="${k.video}" target="_blank" rel="noopener noreferrer" data-lightbox>${icon('play', 15)}<span>${c.ui.watchVideo}</span><span class="visually-hidden">: ${k.title}</span></a></p>` : ''}
           </div>
         </li>`,
       )}
@@ -84,6 +85,5 @@ export function render(ctx) {
 }
 
 export function mount(root, ctx) {
-  bindZoom(root, { closeLabel: ctx.c.ui.close });
   bindGlossary(root, { glossary: ctx.c.glossary, t: ctx.t, glossaryHref: href('glosario') });
 }

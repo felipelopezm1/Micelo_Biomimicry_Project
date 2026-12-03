@@ -5,7 +5,7 @@
  * interface strings `s`.
  */
 import { CHAPTERS, TARGETS } from './strings.js';
-import { esc, link, paras, img, fmtDate, flatInstitutions, initials } from './util.js';
+import { esc, link, paras, img, pic, mediaLink, fmtDate, flatInstitutions, initials } from './util.js';
 
 const two = (n) => String(n).padStart(2, '0');
 
@@ -70,14 +70,14 @@ function chBiomimesis(c, s) {
     )
     .join('');
   const figures = b.figures
-    .map((f) => `<figure class="fig">${img(f.image, '')}<figcaption>${esc(f.caption)}</figcaption></figure>`)
+    .map((f) => `<figure class="fig">${pic(f.image, `${s.zoom}: ${f.caption}`)}<figcaption>${esc(f.caption)}</figcaption></figure>`)
     .join('');
   const cases = b.cases
     .map(
       (k) => `<details class="case" id="caso-${esc(k.id)}">
         <summary><span class="case__title">${esc(k.title)}</span></summary>
-        <div class="case__body">${k.image ? img(k.image, '', { cls: 'case__img' }) : ''}<p>${esc(k.text)}</p>${
-          k.video ? `<p>${link(k.video, c.ui.watchVideo, { s, cls: 'textlink' })}</p>` : ''
+        <div class="case__body">${k.image ? pic(k.image, `${s.zoom}: ${k.title}`, { cls: 'case__img' }) : ''}<p>${esc(k.text)}</p>${
+          k.video ? `<p>${mediaLink(k.video, c.ui.watchVideo, { s, cls: 'textlink' })}</p>` : ''
         }</div>
       </details>`,
     )
@@ -105,10 +105,14 @@ function chCeiba(c, s, lang) {
     .join('');
   const items = n.whatWeDo.items.map((it) => `<li><h4>${esc(it.title)}</h4><p>${esc(it.text)}</p></li>`).join('');
   const areas = n.whatWeDo.areas.map((a) => `<li>${esc(a)}</li>`).join('');
-  const ceibaImgs = n.ceiba.images.map((src) => img(src, '')).join('');
+  const ceibaImgs = n.ceiba.images.map((src, i) => pic(src, `${s.zoom}: ${n.ceiba.name} (${i + 1})`)).join('');
   const faces = n.founders
     .slice(0, 9)
-    .map((p) => `<li>${img(p.image, '', { cls: 'face', w: 96, h: 96 })}<span class="visually-hidden">${esc(p.name)}</span></li>`)
+    .map((p) =>
+      p.image
+        ? `<li>${pic(p.image, `${s.zoom}: ${p.name}`, { cls: 'face', w: 96, h: 96, wrap: 'lb-pic--face' })}</li>`
+        : `<li><span class="face face--blank">${esc(initials(p.name))}</span><span class="visually-hidden">${esc(p.name)}</span></li>`,
+    )
     .join('');
   const h = c.harmony;
   const related = c.events.featured.find((e) => e.id === h.relatedEvent);
@@ -127,11 +131,11 @@ function chCeiba(c, s, lang) {
     ) +
     plate(
       `<h3 class="plate__title">${esc(n.origin.title)}</h3>
-      ${img(n.origin.image, '', { cls: 'plate__img' })}
+      ${pic(n.origin.image, `${s.zoom}: ${n.origin.title}`, { cls: 'plate__img' })}
       ${foldedParas(n.origin.body, s, 1)}
       <h4 class="plate__sub">${esc(s.timelineTitle)}</h4>
       <ol class="timeline" role="list">${timeline}</ol>
-      <figure class="fig fig--map">${img(n.map.image, '')}<figcaption>${esc(n.map.caption)} ${esc(s.mapHistoric)}</figcaption></figure>`,
+      <figure class="fig fig--map">${pic(n.map.image, `${s.zoom}: ${n.map.caption}`)}<figcaption>${esc(n.map.caption)} ${esc(s.mapHistoric)}</figcaption></figure>`,
       { id: 'origen' },
     ) +
     plate(
@@ -169,9 +173,9 @@ function chCeiba(c, s, lang) {
         <h4>${esc(h.highlight.title)}</h4>
         <p class="meta">${esc(fmtDate(h.highlight.date, lang))}</p>
         <p>${esc(h.highlight.text)}</p>
-        <p>${link(h.highlight.video, c.ui.watchVideo, { s, cls: 'textlink' })}</p>
+        <p>${mediaLink(h.highlight.video, c.ui.watchVideo, { s, cls: 'textlink' })}</p>
       </div>
-      <ul class="links" role="list">${h.links.map((l) => `<li>${link(l.url, l.label, { s, cls: 'textlink' })}</li>`).join('')}</ul>
+      <ul class="links" role="list">${h.links.map((l) => `<li>${mediaLink(l.url, l.label, { s, cls: 'textlink' })}</li>`).join('')}</ul>
       ${
         related
           ? `<p class="related"><span class="meta">${esc(s.relatedEvent)}</span> <a class="textlink js-panel" href="#evento-mar-cantabrico">${esc(related.title)}</a></p>`
@@ -274,7 +278,11 @@ function chMiembros(c, s) {
     .join('');
   const pick = [0, 36, 40, 3, 52, 7, 60, 11, 75, 15, 90, 20].map((i) => m.people[i]).filter(Boolean);
   const faces = pick
-    .map((p) => `<li>${p.image ? img(p.image, '', { cls: 'face', w: 96, h: 96 }) : `<span class="face face--blank">${esc(initials(p.name))}</span>`}<span class="visually-hidden">${esc(p.name)}</span></li>`)
+    .map((p) =>
+      p.image
+        ? `<li>${pic(p.image, `${s.zoom}: ${p.name}`, { cls: 'face', w: 96, h: 96, wrap: 'lb-pic--face' })}</li>`
+        : `<li><span class="face face--blank">${esc(initials(p.name))}</span><span class="visually-hidden">${esc(p.name)}</span></li>`,
+    )
     .join('');
   const logos = m.institutions
     .slice(2, 14)

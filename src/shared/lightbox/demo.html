@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lightbox · RI³ (demo)</title>
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    <script>try{var t=localStorage.getItem('ri3:theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+    <style>
+      main { padding-block: var(--space-7); display: grid; gap: var(--space-7); }
+      .controls { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+      .controls button, .controls select { padding: var(--space-2) var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--bg-raised); }
+      .grid { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+      .grid button { display: block; width: 100%; padding: 0; border: 0; background: none; border-radius: var(--radius-sm); overflow: hidden; }
+      .grid img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+      .row { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: flex-start; }
+      .row img { width: 16rem; border-radius: var(--radius-sm); }
+      .small { width: 40px !important; }
+      section > * + * { margin-top: var(--space-4); }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <header>
+        <h1>Lightbox</h1>
+        <p>Una página de prueba del módulo compartido <code>src/shared/lightbox/</code>. / A test page for the shared module.</p>
+      </header>
+
+      <div class="controls">
+        <button type="button" id="lang">English</button>
+        <button type="button" id="theme">Tema oscuro / Dark theme</button>
+        <label>Versión / Version
+          <select id="version"><option>v1</option><option>v2</option><option>v3</option></select>
+        </label>
+      </div>
+
+      <section>
+        <h2>II Simposio · Cobija 2019</h2>
+        <p>Un grupo de siete: dos con el pie en el elemento (data-title-es y data-title-en), dos desde el manifiesto, dos solo con el texto alternativo y un enlace a la imagen grande.</p>
+        <ul class="grid" data-lightbox-group="cobija" id="gallery">
+          <li><button type="button" data-lightbox data-title-es="Inauguración del II Simposio" data-title-en="Opening of the 2nd Symposium" data-date="2019-04-01" data-context-es="Simposios · Cobija 2019" data-context-en="Symposia · Cobija 2019"><img src="/media/symposia/cobija-2019-opening.jpg" alt="Mesa de apertura del simposio" /></button></li>
+          <li><button type="button" data-lightbox data-title-es="El público, el primer día" data-title-en="The audience on the first day" data-date="2019-04" data-context-es="Simposios · Cobija 2019" data-context-en="Symposia · Cobija 2019"><img src="/media/symposia/cobija-2019-audience.jpg" alt="Auditorio lleno" /></button></li>
+          <li><button type="button" data-lightbox><img src="/media/symposia/cobija-2019-speakers.jpg" alt="Ponentes del simposio" /></button></li>
+          <li><button type="button" data-lightbox><img src="/media/symposia/cobija-2019-bridge.jpg" alt="Puente sobre el río Acre" /></button></li>
+          <li><button type="button" data-lightbox><img src="/media/symposia/cobija-2019-banner.jpg" alt="Pancarta del simposio en Cobija" /></button></li>
+          <li><button type="button" data-lightbox><img src="/media/symposia/cobija-2019-poster.jpg" alt="Cartel del II Simposio Internacional de Biomímesis" /></button></li>
+          <li><a data-lightbox href="/media/network/ceiba-tree.jpg" data-date="2019" data-context-es="La Red · CEIBA" data-context-en="The Network · CEIBA"><img src="/media/network/ceiba-tree.jpg" alt="La ceiba, el árbol que da nombre al centro" /></a></li>
+        </ul>
+      </section>
+
+      <section id="auto">
+        <h2>Automático / Auto-attached</h2>
+        <p>Sin atributos: cada imagen no decorativa se abre sola. El logo pequeño y la imagen con aria-hidden no.</p>
+        <div class="row">
+          <img id="auto-gecko" src="/media/biomimesis/gecko.jpg" alt="Pata de gecko vista de cerca" />
+          <img id="auto-shark" src="/media/biomimesis/shark.jpg" alt="Piel de tiburón" />
+          <img id="decor" src="/media/nuclei/arte-natura-1.jpg" alt="" aria-hidden="true" />
+          <img id="tiny" class="small" src="/media/brand/ri3-symbol.png" alt="Símbolo de la RI³" />
+        </div>
+      </section>
+
+      <section>
+        <h2>Vídeo / Video</h2>
+        <p>No hay vídeos locales en <code>public/media</code>; el vídeo de YouTube se abre aquí, sin salir de la página.</p>
+        <p><a id="yt" href="https://www.youtube.com/watch?v=lvEXXqjDGs0" data-title-es="IV Simposio · Vídeo del día 1" data-title-en="4th Symposium · Day 1 video" data-date="2023-11-22" data-context-es="Simposios · Barcelona 2023" data-context-en="Symposia · Barcelona 2023">Vídeo del día 1 (YouTube)</a></p>
+        <p><a id="pdf" href="/docs/iv-simposio-nota-conceptual.pdf">Nota conceptual del IV Simposio (PDF)</a>: un documento sigue siendo un enlace.</p>
+      </section>
+    </main>
+
+    <script type="module">
+      import '/src/shared/brand/index.css';
+      import { initLightbox } from '/src/shared/lightbox/lightbox.js';
+      import { getLang, setLang } from '/src/shared/i18n.js';
+      import { getTheme, toggleTheme } from '/src/shared/theme.js';
+
+      // a manifest in the shape media.json will have (keyed by public path)
+      const demoManifest = {
+        '/media/symposia/cobija-2019-speakers.jpg': {
+          kind: 'image', width: 521, height: 627,
+          title: { es: 'Ponentes del II Simposio', en: 'Speakers at the 2nd Symposium' },
+          date: '2019-04-03',
+          context: { es: 'Simposios · Cobija 2019', en: 'Symposia · Cobija 2019' },
+        },
+        '/media/symposia/cobija-2019-bridge.jpg': {
+          kind: 'image', width: 712, height: 615,
+          title: { es: 'El puente de la amistad', en: 'The friendship bridge' },
+          date: null,
+          context: { es: 'Simposios · Cobija 2019', en: 'Symposia · Cobija 2019' },
+        },
+      };
+
+      getLang();
+      const versionSel = document.getElementById('version');
+      versionSel.value = new URLSearchParams(location.search).get('v') || 'v1';
+      let lb;
+      const start = () => {
+        lb?.destroy();
+        lb = initLightbox({ root: document, manifest: demoManifest, version: versionSel.value, auto: true });
+        window.__lb = lb;
+      };
+      start();
+      versionSel.addEventListener('change', start);
+
+      const langBtn = document.getElementById('lang');
+      const paintLang = () => (langBtn.textContent = getLang() === 'es' ? 'English' : 'Español');
+      paintLang();
+      langBtn.addEventListener('click', () => { setLang(getLang() === 'es' ? 'en' : 'es'); paintLang(); });
+      document.getElementById('theme').addEventListener('click', toggleTheme);
+    </script>
+  </body>
+</html>

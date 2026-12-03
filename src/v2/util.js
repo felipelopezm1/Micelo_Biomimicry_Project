@@ -1,4 +1,11 @@
 /** RI³ v2 · small helpers for building the page's HTML. */
+import { variantFor, mediaSrc } from '../shared/media-variant.js';
+
+const VERSION = 'v2';
+/** v2's graded copy of a picture ({ path, width, height }), or null when it is shown as it is (logos, sharp photographs). */
+export const graded = (src) => variantFor(src, VERSION);
+/** The address to show for a picture in v2: its graded copy when there is one. */
+export const shown = (src) => mediaSrc(src, VERSION);
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 /** Escape text for HTML. */
@@ -6,6 +13,9 @@ export const esc = (value) => (value == null ? '' : String(value).replace(/[&<>"
 
 export const isExternal = (url) => /^https?:\/\//i.test(url || '');
 export const isPdf = (url) => /\.pdf(\?|#|$)/i.test(url || '');
+export const isPicture = (url) => /\.(jpe?g|png|webp|avif|gif)(\?|#|$)/i.test(url || '');
+/** A video or a stream the lightbox plays in place: YouTube, Vimeo, and the Kaltura and HLS players media.json lists. */
+export const isVideo = (url) => /^https?:\/\/([\w-]+\.)*(youtube(-nocookie)?\.com|youtu\.be|vimeo\.com|kaltura\.com|hlsplayer\.net)\//i.test(url || '');
 
 /** Lower-case, accent-free text for searching. */
 export const fold = (value) =>
@@ -48,19 +58,42 @@ export const icon = (name, size = 18) =>
  */
 export function link(url, label, { t, className = '', raw = false, mark = true, attrs = '' } = {}) {
   const text = raw ? label : esc(label);
+  const download = /(^|\s)download(\s|=|$)/.test(attrs);
+  // a picture or a video opens in the lightbox, in place (a picture as v2's graded copy); a download stays a download
+  if (!download && (isVideo(url) || isPicture(url))) {
+    const original = graded(url) ? ` data-original="${esc(url)}"` : '';
+    return `<a href="${esc(shown(url))}"${className ? ` class="${className}"` : ''} data-lightbox${original}${attrs ? ` ${attrs}` : ''}>${text}</a>`;
+  }
   const out = isExternal(url);
   const pdf = isPdf(url);
-  const blank = out || pdf || /\.(jpe?g|png|webp)$/i.test(url);
+  const blank = out || pdf || isPicture(url);
   const cls = [className, out ? 'is-ext' : '', pdf && !out ? 'is-pdf' : ''].filter(Boolean).join(' ');
   const tail = blank
     ? `${mark && out ? `<span class="ext-mark">${icon('ext', 14)}<span>${esc(t.externalMark)}</span></span>` : ''}<span class="visually-hidden"> (${esc(t.newTab)})</span>`
     : '';
-  return `<a href="${esc(url)}"${cls ? ` class="${cls}"` : ''}${blank ? ' target="_blank" rel="noopener noreferrer"' : ''}${attrs ? ` ${attrs}` : ''}>${text}${tail}</a>`;
+  return `<a href="${esc(url)}"${cls ? ` class="${cls}"` : ''}${blank ? ' target="_blank" rel="noopener noreferrer"' : ''}${download ? ' data-lightbox="off"' : ''}${attrs ? ` ${attrs}` : ''}>${text}${tail}</a>`;
 }
 
-/** A lazy image in a box that keeps its place before it loads. */
+/**
+ * A lazy image in a box that keeps its place before it loads. A /media/ picture is shown as v2's graded copy
+ * when there is one, with its size and its original's address (data-original, which the lightbox captions by).
+ */
 export function img(src, alt = '', { className = '', eager = false, attrs = '' } = {}) {
-  return `<img src="${esc(src)}" alt="${esc(alt)}"${className ? ` class="${className}"` : ''} ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"${attrs ? ` ${attrs}` : ''} />`;
+  const v = graded(src);
+  const extra = v ? ` width="${v.width}" height="${v.height}" data-original="${esc(src)}"` : '';
+  return `<img src="${esc(v ? v.path : src)}" alt="${esc(alt)}"${className ? ` class="${className}"` : ''} ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"${extra}${attrs ? ` ${attrs}` : ''} />`;
+}
+
+/**
+ * A picture that opens in the lightbox, in place: a link to its full size (v2's graded copy when there is one),
+ * so the lightbox captions it from its original. `group` makes a gallery the lightbox steps through.
+ * @param {string} src the picture's address (the /media/ original)
+ * @param {string} inner what the link shows (usually img(src))
+ * @param {{label?: string, group?: string, className?: string, attrs?: string}} options
+ */
+export function zoom(src, inner, { label = '', group = '', className = '', attrs = '' } = {}) {
+  const original = graded(src) ? ` data-original="${esc(src)}"` : '';
+  return `<a href="${esc(shown(src))}" class="${['zoom', className].filter(Boolean).join(' ')}" data-lightbox${group ? ` data-lightbox-group="${esc(group)}"` : ''}${original}${attrs ? ` ${attrs}` : ''}>${inner}${label ? `<span class="visually-hidden">${esc(label)}</span>` : ''}</a>`;
 }
 
 /** Paragraphs from an array of strings. */

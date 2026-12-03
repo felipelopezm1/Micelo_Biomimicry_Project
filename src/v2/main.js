@@ -19,6 +19,7 @@ import { strings, CHAPTER_LIST } from './strings.js';
 import { esc, icon, link, pad2, debounce } from './util.js';
 import { createScene, stillSVG } from './network/scene.js';
 import { createPanels, ownerOf } from './panels.js';
+import { initLightbox } from '../shared/lightbox/lightbox.js';
 import * as semilla from './chapters/semilla.js';
 import * as biomimesis from './chapters/biomimesis.js';
 import * as red from './chapters/red.js';
@@ -968,6 +969,13 @@ async function boot() {
   renderChrome();
   renderChapters();
   bind();
+  // every picture and video opens in place, over the story and over a panel; the page stands still behind it
+  initLightbox({ version: 'v2', auto: true });
+  window.addEventListener('ri3:lightbox', (event) => {
+    if (event.detail.open) lenis?.stop();
+    else if (!panels?.current) lenis?.start();
+    scene?.setPaused(event.detail.open || state.paused); // and the network rests while it is out of sight
+  });
   if (state.paused) setPaused(true);
   ScrollTrigger.refresh();
   measure();

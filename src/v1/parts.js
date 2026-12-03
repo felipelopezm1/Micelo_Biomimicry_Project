@@ -4,7 +4,8 @@
  * Pure string functions.
  */
 import { phyllotaxisPoints, markSVG } from '../shared/brand/mark.js';
-import { h, raw, icon, link, isExternal, fmtBytes, initials, pad2 } from './lib/html.js';
+import { h, raw, icon, link, isExternal, isVideo, fmtBytes, initials, pad2 } from './lib/html.js';
+import { img, zoom } from './media.js';
 import { href } from './site.js';
 import sizes from './data/doc-sizes.json';
 
@@ -66,35 +67,39 @@ export function sectionHead({ num = '', eyebrow = '', title, lede = '', level = 
 /** Paragraphs of running text. `map` lets a page mark glossary terms in them. */
 export const prose = (paragraphs = [], map = (text) => text) => h`<div class="prose">${paragraphs.map((p) => h`<p>${map(p)}</p>`)}</div>`;
 
-/** A picture with its caption. Opens large in the panel. */
-export function figure({ image, caption = '', alt = '', cls = '' }) {
+/** A picture with its caption. Opens in the lightbox (`group` makes it one of a set). */
+export function figure({ image, caption = '', alt = '', cls = '', group = '' }) {
   if (!image) return '';
   return h`
   <figure class="figure ${cls}">
-    <a href="${image}" data-zoom data-caption="${caption}" data-alt="${alt || caption}"><img src="${image}" alt="${alt || caption}" loading="lazy" decoding="async" /></a>
+    ${zoom(image, { alt: alt || caption, group })}
     ${caption ? h`<figcaption>${caption}</figcaption>` : ''}
   </figure>`;
 }
 
-/** A row of thumbnails that open large. `label` names the set for the alt texts. */
-export function gallery(images = [], { label = '', ctx }) {
+/**
+ * A row of thumbnails that open in the lightbox, one gallery the arrows step
+ * through. `label` names the set for the alt texts; `group` (default `label`)
+ * names the gallery, so a figure elsewhere can join it.
+ */
+export function gallery(images = [], { label = '', ctx, group = label }) {
   if (!images.length) return '';
   return h`
-  <ul class="gallery" role="list">
-    ${images.map((src, i) => {
-      const alt = `${label} · ${ctx.t('image.n')} ${i + 1} ${ctx.t('of')} ${images.length}`;
-      return h`<li><a href="${src}" data-zoom data-alt="${alt}"><img src="${src}" alt="${alt}" loading="lazy" decoding="async" /></a></li>`;
-    })}
+  <ul class="gallery" role="list" data-lightbox-group="${group}">
+    ${images.map((src, i) => h`<li>${zoom(src, { alt: `${label} · ${ctx.t('image.n')} ${i + 1} ${ctx.t('of')} ${images.length}` })}</li>`)}
   </ul>`;
 }
 
-/** Links of a `links[]` list from the content: documents, videos, outside pages. */
-export function linkList(links = [], ctx, cls = '') {
+/**
+ * Links of a `links[]` list from the content: documents, videos, outside
+ * pages. The videos play in the lightbox; `group` makes them one set.
+ */
+export function linkList(links = [], ctx, cls = '', { group = '' } = {}) {
   if (!links.length) return '';
   return h`
-  <ul class="links ${cls}" role="list">
+  <ul class="links ${cls}" role="list" ${raw(group ? h`data-lightbox-group="${group}"` : '')}>
     ${links.map((l) => {
-      const video = /youtu\.?be|vimeo|kaltura/i.test(l.url);
+      const video = isVideo(l.url);
       const pdf = /\.pdf($|\?)/i.test(l.url);
       const size = sizes[l.url];
       return h`<li>${link(l.url, h`${icon(video ? 'play' : pdf ? 'doc' : isExternal(l.url) ? 'globe' : 'doc', 16)}<span>${l.label}${size ? h` <small>(${fmtBytes(size, ctx.lang)})</small>` : ''}</span>`, { cls: 'links__a', externalLabel: ctx.c.ui.external })}</li>`;
@@ -118,11 +123,17 @@ export function docAction(item, ctx, { cls = 'btn btn--sm' } = {}) {
   return h`<span class="note">${t('pubs.nofile')}</span>`;
 }
 
-/** A person's portrait in a circle; initials on a disc when there is none. */
-export function portrait(person, size = 'md') {
-  return person.image
-    ? h`<span class="portrait portrait--${size}"><img src="${person.image}" alt="" loading="lazy" decoding="async" width="160" height="160" /></span>`
-    : h`<span class="portrait portrait--${size} portrait--initials" aria-hidden="true">${initials(person.name)}</span>`;
+/**
+ * A person's portrait in a circle (v1's graded copy); initials on a disc when
+ * there is none. `open`: the portrait opens large in the lightbox, so give it
+ * only where it is not already inside a button or a link (`label` names it,
+ * `group` makes it one of a set).
+ */
+export function portrait(person, size = 'md', { open = false, label = '', group = '' } = {}) {
+  if (!person.image) return h`<span class="portrait portrait--${size} portrait--initials" aria-hidden="true">${initials(person.name)}</span>`;
+  return open
+    ? zoom(person.image, { cls: `portrait portrait--${size} portrait--open`, label: label || person.name, group })
+    : h`<span class="portrait portrait--${size}">${img(person.image)}</span>`;
 }
 
 /**
@@ -131,10 +142,11 @@ export function portrait(person, size = 'md') {
  * a link leaves its picture without a text of its own (it would be read twice).
  */
 export function logoPlate(src, name, { url = null, ctx, cls = '', named = false } = {}) {
-  const img = h`<img src="${src}" alt="${named && !url ? '' : name}" loading="lazy" decoding="async" />`;
+  // other institutions' marks: shown as they are, never graded, never opened in the lightbox
+  const mark = h`<img src="${src}" alt="${named && !url ? '' : name}" loading="lazy" decoding="async" data-lightbox="off" />`;
   return url
-    ? h`<a class="logo-plate ${cls}" href="${url}" target="_blank" rel="noopener noreferrer" title="${name}" data-theme="light">${img}<span class="visually-hidden"> (${ctx.c.ui.external})</span></a>`
-    : h`<span class="logo-plate ${cls}" title="${name}" data-theme="light">${img}</span>`;
+    ? h`<a class="logo-plate ${cls}" href="${url}" target="_blank" rel="noopener noreferrer" title="${name}" data-theme="light" data-lightbox="off">${mark}<span class="visually-hidden"> (${ctx.c.ui.external})</span></a>`
+    : h`<span class="logo-plate ${cls}" title="${name}" data-theme="light">${mark}</span>`;
 }
 
 /** What the side panel shows about a person: who, where, and the biography when there is one. */
@@ -143,7 +155,7 @@ export function personPanel(f, ctx) {
   return h`
   <article class="bio">
     <header class="bio__head">
-      ${portrait(f, 'lg')}
+      ${portrait(f, 'lg', { open: true })}
       <div>
         <p class="eyebrow"><span>${c.ui.memberGroups[f.group || 'founder'] || c.ui.memberGroups.founder}</span></p>
         <h2 class="bio__name">${f.name}</h2>

@@ -5,10 +5,10 @@
  * organised and supported it with their logos, the two stream links, the
  * downloads, and "add to calendar" as an .ics file made in the browser.
  */
-import { h, icon, norm, initials, fmtBytes, link } from '../lib/html.js';
+import { h, icon, norm, fmtBytes, link } from '../lib/html.js';
 import { href } from '../site.js';
-import { sectionHead, logoPlate, seedMotif } from '../parts.js';
-import { bindZoom } from '../ui.js';
+import { sectionHead, logoPlate, seedMotif, portrait } from '../parts.js';
+import { zoom } from '../media.js';
 import { eventDatePlate, isPast } from './home.js';
 import sizes from '../data/doc-sizes.json';
 
@@ -102,7 +102,7 @@ export function render(ctx) {
         <div class="callout callout--stream">
           <h3 class="callout__title">${t('ev.stream')}</h3>
           <p>${past ? t('ev.stream.past') : t('ev.stream.next')}</p>
-          <ul class="links" role="list">
+          <ul class="links" role="list" data-lightbox-group="directo">
             ${e.stream.map((s) => h`<li>${link(s.url, h`${icon('play', 16)}<span>${s.label}</span>`, { cls: 'links__a', externalLabel: ui.external })}</li>`)}
           </ul>
         </div>
@@ -147,7 +147,7 @@ export function render(ctx) {
         const m = memberFor(s.name, c.members.people);
         return h`
         <li class="speaker${s.keynote ? ' speaker--key' : ''}">
-          ${m ? h`<span class="portrait portrait--md"><img src="${m.image}" alt="" loading="lazy" decoding="async" width="160" height="160" /></span>` : h`<span class="portrait portrait--md portrait--initials" aria-hidden="true">${initials(s.name)}</span>`}
+          ${portrait({ name: s.name, image: m?.image }, 'md', { open: true, group: 'ponentes' })}
           <span class="speaker__text">
             ${s.keynote ? h`<span class="tag tag--pollen">${ui.eventKinds.keynote}</span>` : ''}
             <span class="speaker__name">${s.name}</span>
@@ -182,13 +182,13 @@ export function render(ctx) {
         ${sectionHead({ num: '05', title: t('ev.downloads'), lede: t('ev.downloads.lede') })}
         <ul class="downloads" role="list">
           <li><a class="download" href="${e.file}" target="_blank" rel="noopener" download>${icon('doc', 22)}<span><b>${t('ev.dl.pdf')}</b><small>PDF${pdfSize ? ` · ${fmtBytes(pdfSize, lang)}` : ''} · ${langNames}</small></span>${icon('download', 18)}</a></li>
-          <li><a class="download" href="${e.poster}" target="_blank" rel="noopener" download>${icon('doc', 22)}<span><b>${t('ev.dl.poster')}</b><small>JPG</small></span>${icon('download', 18)}</a></li>
-          <li><a class="download" href="${e.cover}" target="_blank" rel="noopener" download>${icon('doc', 22)}<span><b>${t('ev.dl.cover')}</b><small>JPG</small></span>${icon('download', 18)}</a></li>
+          <li><a class="download" href="${e.poster}" target="_blank" rel="noopener" download data-lightbox="off">${icon('doc', 22)}<span><b>${t('ev.dl.poster')}</b><small>JPG</small></span>${icon('download', 18)}</a></li>
+          <li><a class="download" href="${e.cover}" target="_blank" rel="noopener" download data-lightbox="off">${icon('doc', 22)}<span><b>${t('ev.dl.cover')}</b><small>JPG</small></span>${icon('download', 18)}</a></li>
           <li><button type="button" class="download" data-ics>${icon('calendar', 22)}<span><b>${t('ev.ics')}</b><small>.ics</small></span>${icon('download', 18)}</button></li>
         </ul>
       </div>
       <figure class="figure figure--poster">
-        <a href="${e.poster}" data-zoom data-alt="${t('ev.poster.alt')}"><img src="${e.poster}" alt="${t('ev.poster.alt')}" loading="lazy" decoding="async" /></a>
+        ${zoom(e.poster, { alt: t('ev.poster.alt') })}
         <figcaption>${t('ev.poster.caption')}</figcaption>
       </figure>
     </div>
@@ -266,7 +266,6 @@ export function buildICS(e, c, pageUrl) {
 export function mount(root, ctx) {
   const { c } = ctx;
   const e = event(c);
-  bindZoom(root, { closeLabel: c.ui.close });
   root.addEventListener('click', (ev) => {
     if (!ev.target.closest('[data-ics]')) return;
     const text = buildICS(e, c, `${window.location.origin}${href('evento')}`);

@@ -13,6 +13,7 @@ import { CHAPTERS, S } from './strings.js';
 import { renderChapters, footerHTML, portalDashHTML, REGION_TONE } from './chapters.js';
 import { parseHash, buildPanel } from './panels.js';
 import { esc, clamp, flatInstitutions } from './util.js';
+import { initLightbox } from '../shared/lightbox/lightbox.js';
 
 const MODE_KEY = 'ri3:v3:modo';
 const root = document.documentElement;
@@ -33,7 +34,11 @@ const state = {
   stops: [],
   contact: null,
   panel: null,
+  lightbox: false,
 };
+
+/** The forest holds still in reading mode, under a panel and under the lightbox. */
+const scenePaused = () => state.mode !== 'bosque' || Boolean(state.panel) || state.lightbox;
 
 /** What a test or the owner can read from the console. */
 const site = (window.__site = {
@@ -182,7 +187,7 @@ function applyMode(asked, { remember = false, announce = false, reason = '' } = 
     site.scene = state.scene ? 'paused' : site.scene;
   }
   if (state.scene && mode === 'bosque') {
-    state.scene.setPaused(Boolean(state.panel));
+    state.scene.setPaused(scenePaused());
     site.scene = 'running';
   }
   site.mode = mode;
@@ -304,6 +309,8 @@ function render() {
   const keep = state.contact;
   keep?.destroy();
   main.innerHTML = renderChapters(c, s, lang) + footerHTML(c, s);
+  // each plate is one gallery in the lightbox: its arrows step through that plate's pictures and videos
+  for (const sec of $$('.chapter', main)) $$('.plate', sec).forEach((p, i) => (p.dataset.lightboxGroup = `${sec.id}/${p.id || i}`));
   document.title = s.pageTitle;
   root.lang = lang;
   $('meta[name="description"]')?.setAttribute('content', c.meta.description);
@@ -414,7 +421,17 @@ function notePlace() {
   const sec = state.sections[i];
   if (sec) lastPlace = { sec, frac: (y - tops[i]) / Math.max(1, state.heights[i]) };
 }
+/**
+ * The scrollbar's width (--sbw), while nothing has taken the scrollbar away:
+ * the lightbox's lock gives it back as padding, as a panel does.
+ */
+function measureGutter() {
+  if (state.panel || root.classList.contains('ri3-lb-locked')) return;
+  root.style.setProperty('--sbw', `${Math.max(0, window.innerWidth - root.getBoundingClientRect().width)}px`);
+}
+
 function onResize() {
+  measureGutter();
   const width = window.innerWidth;
   const moved = width !== lastWidth;
   lastWidth = width;
@@ -597,7 +614,7 @@ async function startScene() {
     });
     state.scene.setHotspots($$('[data-hotspots] [data-key]'));
     state.scene.setHidden(document.hidden);
-    state.scene.setPaused(state.mode !== 'bosque' || Boolean(state.panel));
+    state.scene.setPaused(scenePaused());
     site.debug = state.scene.debug;
     root.dataset.scene = 'ready';
     site.scene = state.mode === 'bosque' ? 'running' : 'paused';
@@ -703,6 +720,7 @@ function openPanel(route, { fromLoad = false } = {}) {
   $('[data-panel-title]').textContent = built.title;
   const body = $('[data-panel-body]');
   body.innerHTML = built.html;
+  body.dataset.lightboxGroup = `panel/${site.panel || built.home}`; // the panel's pictures and videos are one gallery
   built.wire?.(body);
   const home = s.chapters[built.home];
   $('[data-panel-back]').textContent = s.backTo(home ? home.name : '');
@@ -737,7 +755,7 @@ function closePanel({ keepHash = false } = {}) {
       releaseScroll();
     }
   } else window.setTimeout(releaseScroll, 150); // the browser has already stepped (Back, or another address)
-  state.scene?.setPaused(state.mode !== 'bosque');
+  state.scene?.setPaused(scenePaused());
   const back = opener && document.contains(opener) ? opener : $('[data-main]');
   opener = null;
   back?.focus?.({ preventScroll: true });
@@ -797,6 +815,20 @@ function clearHash() {
 /* ------------------------------------------------------------------ start */
 
 function bindOnce() {
+  /*
+   * Every picture and video opens in the shared lightbox, a modal dialog of
+   * its own: it sits in the top layer above the canvas and above an open
+   * panel, Escape closes it alone, and the panel (and its own scroll) is as
+   * it was when it closes. While it is open the forest holds still.
+   */
+  measureGutter();
+  initLightbox({ version: 'v3', auto: true, lang: () => state.lang });
+  window.addEventListener('ri3:lightbox', (e) => {
+    state.lightbox = Boolean(e.detail && e.detail.open);
+    site.lightbox = state.lightbox;
+    state.scene?.setPaused(scenePaused());
+  });
+
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onResize);
   if ('ResizeObserver' in window) new ResizeObserver(() => buildStops()).observe($('[data-main]'));

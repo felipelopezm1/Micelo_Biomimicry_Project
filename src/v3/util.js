@@ -1,4 +1,5 @@
 /** v3 · Bosque: small helpers for building the page's HTML. */
+import { variantFor } from '../shared/media-variant.js';
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
@@ -36,11 +37,65 @@ export function link(url, label, { cls = '', s, raw = false, download = false, a
 export const paras = (list, cls = '') =>
   (list || []).map((p) => `<p${cls ? ` class="${cls}"` : ''}>${esc(p)}</p>`).join('');
 
-/** An image that never shifts the layout and loads when near. */
+/**
+ * v3's graded copy of a /media/ picture ({ path, width, height }), or null
+ * (logos and good photographs have none and are shown as they are).
+ */
+export function graded(src) {
+  if (!/^\/media\//.test(String(src || ''))) return null;
+  return variantFor(src, 'v3');
+}
+
+const isLogo = (cls) => /(^|\s)logo(\s|$)/.test(cls);
+
+/**
+ * An image that never shifts the layout and loads when near. A /media/
+ * picture is shown as v3's graded copy and keeps its original's address in
+ * data-original (the lightbox captions it from there). Logos are never graded
+ * and never open in the lightbox.
+ */
 export function img(src, alt = '', { cls = '', w = 0, h = 0, eager = false } = {}) {
   if (!src) return '';
+  const logo = isLogo(cls);
+  const v = logo ? null : graded(src);
   const dims = w && h ? ` width="${w}" height="${h}"` : '';
-  return `<img${cls ? ` class="${cls}"` : ''} src="${esc(src)}" alt="${esc(alt)}"${dims} loading="${eager ? 'eager' : 'lazy'}" decoding="async" />`;
+  const orig = !logo && /^\/media\//.test(src) ? ` data-original="${esc(src)}"` : '';
+  const off = logo ? ' data-lightbox="off"' : '';
+  return `<img${cls ? ` class="${cls}"` : ''} src="${esc(v ? v.path : src)}" alt="${esc(alt)}"${dims}${orig}${off} loading="${eager ? 'eager' : 'lazy'}" decoding="async" />`;
+}
+
+/**
+ * A picture that opens in the lightbox: the image inside a button, which
+ * opens v3's graded copy and is captioned by the original's entry in the
+ * media manifest. `label` names the button (the picture itself is decorative).
+ */
+export function pic(src, label, { cls = '', w = 0, h = 0, eager = false, wrap = '' } = {}) {
+  if (!src) return '';
+  const v = graded(src);
+  return `<button type="button" class="lb-pic${wrap ? ` ${wrap}` : ''}" data-lightbox data-src="${esc(v ? v.path : src)}" data-original="${esc(
+    src,
+  )}" aria-label="${esc(label)}">${img(src, '', { cls, w, h, eager })}</button>`;
+}
+
+const VIEWABLE = /(youtube\.com|youtu\.be|vimeo\.com|kaltura\.com|hlsplayer\.net)|\.(jpe?g|png|webp|avif|gif|mp4|webm|m4v|mov)(?:[?#].*)?$/i;
+
+/**
+ * A link to a video, a stream or a picture: it opens in the lightbox (a
+ * picture as v3's graded copy), and stays a plain link to the same address
+ * without JavaScript. Any other address is an ordinary link().
+ */
+export function mediaLink(url, label, { cls = '', s } = {}) {
+  if (!VIEWABLE.test(String(url || ''))) return link(url, label, { cls, s });
+  const v = graded(url);
+  const local = /^\/media\//.test(url);
+  const attrs = `data-lightbox${v ? ` data-src="${esc(v.path)}"` : ''}${local ? ` data-original="${esc(url)}"` : ''}`;
+  const video = !/\.(jpe?g|png|webp|avif|gif)(?:[?#].*)?$/i.test(url);
+  const mark = video ? '<span class="lb-play" aria-hidden="true"></span>' : '';
+  const external = isExternal(url);
+  const target = external || local ? ' target="_blank" rel="noopener noreferrer"' : '';
+  return `<a${cls ? ` class="${cls} lb-link"` : ' class="lb-link"'} href="${esc(url)}"${target} ${attrs}>${mark}${esc(label)}<span class="visually-hidden"> (${esc(
+    s.viewerHint,
+  )})</span></a>`;
 }
 
 /** A date like 2026-11-09, 2026-08 or 2024 in the reader's language. */

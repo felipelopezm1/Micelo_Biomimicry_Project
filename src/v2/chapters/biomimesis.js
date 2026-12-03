@@ -1,5 +1,5 @@
 /** 2 · Biomímesis: what it is, three principles, patterns, five success cases. */
-import { esc, icon, img, link, foldedParas } from '../util.js';
+import { esc, icon, img, link, zoom, shown, foldedParas } from '../util.js';
 import { threshold, block } from './common.js';
 // a case told by a video alone still shows a picture: a frame of that video (youtube.com/watch?v=y4ljuXPaJ3w, The Nature Conservancy), kept with the site
 import naturePoster from '../assets/case-soluciones-naturaleza.jpg';
@@ -7,12 +7,18 @@ import naturePoster from '../assets/case-soluciones-naturaleza.jpg';
 const POSTERS = { y4ljuXPaJ3w: naturePoster };
 const videoId = (url) => (url && /[?&]v=([\w-]{6,})/.exec(url)?.[1]) || null;
 
-/** The picture of a case, shown whole over a blurred fill of itself; a video's frame when it has no picture. */
-function caseMedia(k) {
+/**
+ * The picture of a case, shown whole over a blurred fill of itself; a video's frame when it has no picture.
+ * The picture opens in the lightbox (the cases are one gallery); a video's frame plays its video there.
+ */
+function caseMedia(k, ctx) {
+  const { t, ui } = ctx;
   const poster = k.image || POSTERS[videoId(k.video)] || null;
   if (!poster) return `<div class="case__media case__media--none"><span class="case__glyph" aria-hidden="true">${icon('play2', 44)}</span></div>`;
-  const play = !k.image && k.video ? `<span class="case__play" aria-hidden="true">${icon('play2', 34)}</span>` : '';
-  return `<div class="case__media" style="--cover: url('${esc(poster)}')">${img(poster, '')}${play}</div>`;
+  const cover = `style="--cover: url('${esc(shown(poster))}')"`;
+  if (k.image) return `<div class="case__media" ${cover}>${zoom(k.image, img(k.image, ''), { label: `${t.viewImage}: ${k.title}`, group: 'biomimesis-casos', className: 'zoom--fill' })}</div>`;
+  const play = `<span class="case__play" aria-hidden="true">${icon('play2', 34)}</span>`;
+  return `<div class="case__media" ${cover}><a class="zoom--fill" href="${esc(k.video)}" data-lightbox>${img(poster, '')}${play}<span class="visually-hidden">${esc(ui.watchVideo)}: ${esc(k.title)}</span></a></div>`;
 }
 
 export function html(ctx) {
@@ -32,7 +38,7 @@ export function html(ctx) {
     .map(
       (f) => `
       <figure class="lens">
-        <div class="lens__img">${img(f.image, '')}</div>
+        <div class="lens__img">${zoom(f.image, img(f.image, ''), { label: `${t.viewImage}: ${f.caption}`, group: 'biomimesis-figuras', className: 'zoom--fill' })}</div>
         <figcaption>${esc(f.caption)}</figcaption>
       </figure>`,
     )
@@ -41,7 +47,7 @@ export function html(ctx) {
     .map(
       (k, i) => `
       <li class="case" id="caso-${k.id}">
-        ${caseMedia(k)}
+        ${caseMedia(k, ctx)}
         <div class="case__text">
           <p class="mono-label">${esc(t.caseOf(i + 1, b.cases.length))}</p>
           <h4 class="case__title">${esc(k.title)}</h4>

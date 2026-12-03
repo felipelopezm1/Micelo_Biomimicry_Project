@@ -1,0 +1,364 @@
+/*
+ * RI³ · the lightbox (lightbox.js imports this file). Brand tokens only.
+ * The dialog wears the version it is given: data-version="v1" follows the
+ * page's light or dark theme (paper and ink); v2 and v3 are always dark
+ * (data-theme="dark" on the dialog): v2 with a moss glow, v3 forest glass.
+ */
+
+html.ri3-lb-locked {
+  overflow: hidden;
+}
+html.ri3-lb-locked body {
+  padding-inline-end: var(--ri3-lb-gutter, 0px);
+}
+
+[data-lightbox]:not([data-lightbox='off']),
+[data-lightbox-auto] {
+  cursor: zoom-in;
+}
+
+.ri3-lb {
+  --lb-scrim: color-mix(in srgb, var(--bg) 97%, transparent);
+  --lb-panel: var(--bg-raised);
+  --lb-edge: var(--line);
+  --lb-btn: var(--bg-raised);
+  --lb-shadow: var(--shadow-lg);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--lb-scrim);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--text);
+  font-family: var(--font-text);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+.ri3-lb::backdrop {
+  background: transparent;
+}
+.ri3-lb [hidden] {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------------ layout */
+.ri3-lb__frame {
+  display: grid;
+  height: 100%;
+  grid-template:
+    'top top top' auto
+    'prev stage next' minmax(0, 1fr)
+    'cap cap cap' auto / auto minmax(0, 1fr) auto;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+.ri3-lb__top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.ri3-lb__count {
+  margin: 0;
+  padding-inline: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-wide);
+}
+.ri3-lb__close {
+  margin-inline-start: auto;
+}
+.ri3-lb__prev {
+  grid-area: prev;
+}
+.ri3-lb__next {
+  grid-area: next;
+}
+.ri3-lb__prev,
+.ri3-lb__next {
+  align-self: center;
+}
+.ri3-lb.is-single :is(.ri3-lb__prev, .ri3-lb__next, .ri3-lb__count) {
+  visibility: hidden;
+}
+
+.ri3-lb__stage {
+  grid-area: stage;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+
+/* the media box keeps its shape while the full picture loads */
+.ri3-lb__media {
+  --ar: 1.3333;
+  position: relative;
+  aspect-ratio: var(--ar);
+  width: min(100cqw, 100cqh * var(--ar));
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunk);
+  box-shadow: var(--lb-shadow);
+}
+.ri3-lb__media--video,
+.ri3-lb__media--embed {
+  --ar: 1.7778;
+  background-color: var(--night-sunk);
+}
+.ri3-lb__media > img,
+.ri3-lb__media > video,
+.ri3-lb__media > iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  border: 0;
+  object-fit: contain;
+}
+.ri3-lb__media > img {
+  cursor: zoom-in;
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+.ri3-lb.is-zoomed .ri3-lb__media > img {
+  transform: scale(2.2);
+  cursor: zoom-out;
+}
+.ri3-lb__media.is-loading > img {
+  opacity: 0;
+}
+/* the thumbnail, softened, stands in while the full picture loads */
+.ri3-lb__media.is-loading::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-5));
+  background: var(--thumb, none) center / cover no-repeat;
+  filter: blur(14px);
+  animation: ri3-lb-breathe var(--dur-grow) var(--ease-in-out) infinite alternate;
+}
+.ri3-lb__media.is-error::after {
+  content: attr(data-error);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* ----------------------------------------------------------------- caption */
+.ri3-lb__cap {
+  grid-area: cap;
+  justify-self: center;
+  width: min(100%, 60rem);
+  padding: var(--space-3) var(--space-5);
+  background: var(--lb-panel);
+  border: 1px solid var(--lb-edge);
+  border-radius: var(--radius-md);
+}
+.ri3-lb__title {
+  margin: 0;
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+.ri3-lb__title.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ri3-lb__meta {
+  margin: var(--space-1) 0 0;
+  max-width: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.ri3-lb__meta time:not([hidden]) + .ri3-lb__ctx:not([hidden])::before {
+  content: '·';
+  margin-inline: 0.5em;
+}
+
+/* ----------------------------------------------------------------- buttons */
+.ri3-lb__btn {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--lb-btn);
+  color: var(--text);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-instant) var(--ease-out);
+}
+.ri3-lb__btn:hover {
+  background: var(--bg-sunk);
+}
+.ri3-lb__btn:active {
+  transform: scale(0.94);
+}
+.ri3-lb__btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.ri3-lb__btn svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ------------------------------------------------------------------ motion */
+.ri3-lb[open] {
+  animation: ri3-lb-in var(--dur-base) var(--ease-out);
+}
+.ri3-lb[open] .ri3-lb__media {
+  animation: ri3-lb-rise var(--dur-slow) var(--ease-out);
+}
+.ri3-lb.is-closing {
+  animation: ri3-lb-out 200ms var(--ease-in) forwards;
+}
+@keyframes ri3-lb-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ri3-lb-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ri3-lb-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-3)) scale(0.98);
+  }
+}
+@keyframes ri3-lb-breathe {
+  to {
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ri3-lb,
+  .ri3-lb *,
+  .ri3-lb *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ------------------------------------------------------------------ phones */
+@media (max-width: 40rem) {
+  .ri3-lb__frame {
+    grid-template:
+      'top top' auto
+      'stage stage' minmax(0, 1fr)
+      'cap cap' auto
+      'prev next' auto / 1fr 1fr;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3) max(var(--space-3), env(safe-area-inset-bottom));
+  }
+  .ri3-lb__next {
+    justify-self: end;
+  }
+  .ri3-lb.is-single :is(.ri3-lb__prev, .ri3-lb__next) {
+    display: none;
+  }
+  .ri3-lb__media {
+    border-radius: var(--radius-xs);
+  }
+  .ri3-lb__cap {
+    padding: var(--space-3) var(--space-4);
+  }
+}
+
+/* short landscape screens (a phone on its side): the caption moves to a
+   column on the right and the top bar floats, so the media keeps the height */
+@media (max-height: 30rem) and (orientation: landscape) {
+  .ri3-lb__frame {
+    grid-template: 'prev stage next cap' minmax(0, 1fr) / auto minmax(0, 1fr) auto minmax(11rem, 15rem);
+    gap: var(--space-3);
+    padding: var(--space-3) max(var(--space-3), env(safe-area-inset-right)) var(--space-3) max(var(--space-3), env(safe-area-inset-left));
+  }
+  .ri3-lb__top {
+    position: absolute;
+    inset: var(--space-3) var(--space-3) auto;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .ri3-lb__top > * {
+    pointer-events: auto;
+  }
+  .ri3-lb__cap {
+    align-self: center;
+    width: 100%;
+    max-height: calc(100% - 3.5rem);
+    margin-top: 3.5rem;
+    overflow: auto;
+    padding: var(--space-3) var(--space-4);
+  }
+  .ri3-lb__title {
+    font-size: var(--text-body);
+  }
+}
+
+/* ---------------------------------------------------------------- versions */
+
+/* v2 Micelio: night, and the media glows like the network */
+.ri3-lb[data-version='v2'] {
+  --lb-scrim: color-mix(in srgb, var(--night-sunk) 97%, transparent);
+  --lb-panel: var(--night-raised);
+  --lb-edge: color-mix(in srgb, var(--moss-glow) 28%, transparent);
+  --lb-shadow: var(--glow), var(--shadow-lg);
+}
+.ri3-lb[data-version='v2'] .ri3-lb__btn:hover {
+  border-color: var(--moss-glow);
+  box-shadow: var(--glow);
+}
+
+/* v3 Bosque: forest glass over the scene */
+.ri3-lb[data-version='v3'] {
+  --lb-scrim: radial-gradient(
+    ellipse at 50% 35%,
+    color-mix(in srgb, var(--forest) 88%, transparent),
+    color-mix(in srgb, var(--forest-deep) 96%, transparent) 70%
+  );
+  --lb-panel: color-mix(in srgb, var(--night-raised) 62%, transparent);
+  --lb-edge: color-mix(in srgb, var(--moon) 16%, transparent);
+  --lb-btn: color-mix(in srgb, var(--night-raised) 55%, transparent);
+}
+.ri3-lb[data-version='v3'] .ri3-lb__count {
+  color: var(--text);
+}
+.ri3-lb[data-version='v3'] :is(.ri3-lb__cap, .ri3-lb__btn) {
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+}

@@ -2992,6 +2992,75 @@ html[data-mode='lectura'] .site-footer {
   }
 }
 
+/* ------------------------------------------------------------ the lightbox */
+
+/*
+ * Pictures open in the shared lightbox (src/shared/lightbox): each is a
+ * button around its image, so it takes the image's place and shape.
+ */
+.lb-pic {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  cursor: zoom-in;
+}
+.lb-pic > img {
+  transition: filter var(--duration-fast, 160ms) ease;
+}
+.lb-pic:hover > img {
+  filter: brightness(1.06) saturate(1.04);
+}
+.lb-pic--face {
+  display: inline-block;
+  width: auto;
+  flex: none;
+  border-radius: 50%;
+}
+.pub-detail__cover .lb-pic {
+  width: min(100%, 16rem);
+}
+.poster .lb-pic {
+  max-width: 26rem;
+}
+.poster--full .lb-pic {
+  max-width: 44rem;
+}
+/* a video or a stream: a small play mark before its name */
+.lb-play {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-inline-end: 0.45em;
+  border-block: 0.38em solid transparent;
+  border-inline-start: 0.62em solid currentColor;
+  vertical-align: 0.02em;
+}
+/*
+ * The lightbox's lock, done the way the panel does it: the page's scrollbar
+ * and its reserved gutter go (or the lightbox would leave a strip of page
+ * beside it), and their width (--sbw, measured by main.js) is given back as
+ * padding, so nothing behind moves. Over an open panel the panel has done
+ * this already, and the lock adds nothing.
+ */
+:root.ri3-lb-locked body {
+  padding-inline-end: 0;
+}
+html.ri3-lb-locked:not(.has-panel) {
+  scrollbar-gutter: auto;
+  padding-right: var(--sbw, 0px);
+}
+html.ri3-lb-locked:not(.has-panel) :is(.topbar, .still, .scene-veil, .hotspots) {
+  margin-right: var(--sbw, 0px);
+}
+html.ri3-lb-locked:not(.has-panel) .scene {
+  width: calc(100% - var(--sbw, 0px));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hotspot__ring,
   .scroll-hint__mark::after {

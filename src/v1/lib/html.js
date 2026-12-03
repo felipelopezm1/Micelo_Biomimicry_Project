@@ -44,6 +44,9 @@ export const norm = (s) =>
 
 export const isExternal = (url) => /^(https?:)?\/\//i.test(String(url || ''));
 
+/** Addresses the lightbox plays in place: YouTube, Vimeo, the Kaltura player, the HLS live player, video files. */
+export const isVideo = (url) => /youtu\.?be|vimeo\.com|kaltura\.com|hlsplayer\.net|\.m3u8|\.(mp4|webm)(\?|$)/i.test(String(url || ''));
+
 const ICONS = {
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   down: '<path d="M6 9l6 6 6-6"/>',
@@ -81,6 +84,9 @@ export function icon(name, size = 18) {
  */
 export function link(url, label, { cls = '', externalLabel = '', attrs = '' } = {}) {
   if (!url) return h`<span class="${cls}">${label}</span>`;
+  // a video plays in the lightbox, on the page: no "leaves the site" arrow (the
+  // address stays, so a middle click or a page without script still reaches it)
+  if (isVideo(url)) return h`<a class="${cls}" href="${url}" target="_blank" rel="noopener noreferrer" data-lightbox ${raw(attrs)}>${label}</a>`;
   if (isExternal(url)) {
     // the arrow never wraps onto a line alone: it is held to the last letters
     // of the label (a short span that does not wrap), and a long last word

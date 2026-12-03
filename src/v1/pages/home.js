@@ -2,7 +2,7 @@
 import { h, raw, icon, fmtDate, pad2 } from '../lib/html.js';
 import { href } from '../site.js';
 import { sectionHead, seedHead, docAction, logoPlate, more } from '../parts.js';
-import { bindZoom } from '../ui.js';
+import { zoom, img } from '../media.js';
 
 const TARGET = { network: 'red', publications: 'publicaciones', events: 'eventos', biomimesis: 'biomimesis', members: 'miembros', universities: 'universidades', nuclei: 'nucleos', glossary: 'glosario', harmony: 'armonia', portal: 'portal', contact: 'contacto' };
 
@@ -119,7 +119,7 @@ export function render(ctx) {
   <section class="sheet sheet--wash-teal" id="destacado" data-chapter="${chapters[4]}" data-reveal>
     ${sectionHead({ num: '05', eyebrow: isPast(event.date) ? t('event.held') : t('event.next'), title: ui.sections.featured })}
     <article class="feature">
-      <a class="feature__media" href="${href('evento')}" tabindex="-1" aria-hidden="true"><img src="${event.cover}" alt="" loading="lazy" decoding="async" /></a>
+      <a class="feature__media" href="${href('evento')}" tabindex="-1" aria-hidden="true">${img(event.cover)}</a>
       <div class="feature__body">
         ${eventDatePlate(event, lang)}
         <p class="feature__kind">${event.format}</p>
@@ -139,7 +139,7 @@ export function render(ctx) {
   <section class="sheet sheet--raised" id="revista" data-chapter="${chapters[5]}" data-reveal>
     ${sectionHead({ num: '06', eyebrow: c.publications.journal.title, title: t('home.journal.title') })}
     <article class="issue">
-      <a class="issue__cover" href="${latest.cover}" data-zoom data-alt="${t('cover.of')} ${latest.title}"><img src="${latest.cover}" alt="${t('cover.of')} ${latest.title}" loading="lazy" decoding="async" /></a>
+      ${zoom(latest.cover, { cls: 'issue__cover', alt: `${t('cover.of')} ${latest.title}` })}
       <div class="issue__body">
         <p class="meta-line"><span>${latest.dateLabel}</span><span>ISSN ${c.publications.journal.issn}</span>${latest.pages ? h`<span>${latest.pages} ${ui.pages.toLowerCase()}</span>` : ''}</p>
         <h3 class="issue__title">${latest.title}</h3>
@@ -170,8 +170,4 @@ export function render(ctx) {
       </ul>
     </div>
   </section>`;
-}
-
-export function mount(root, ctx) {
-  bindZoom(root, { closeLabel: ctx.c.ui.close });
 }

@@ -1,5 +1,5 @@
 /** 3 · La Red: origin and timeline, what we do, CEIBA, the founders as a seed head, figures, harmony. */
-import { esc, icon, img, link, paras, foldedParas, niceDate } from '../util.js';
+import { esc, icon, img, link, zoom, paras, foldedParas, niceDate } from '../util.js';
 import { threshold, block } from './common.js';
 import { phyllotaxisPoints } from '../../shared/brand/mark.js';
 
@@ -36,7 +36,7 @@ export function html(ctx) {
 
   const ceiba = n.ceiba;
   const ceibaImages = ceiba.images
-    .map((src) => `<a class="thumb" href="${esc(src)}" target="_blank" rel="noopener noreferrer">${img(src, '')}<span class="visually-hidden">${esc(t.viewImage)}: ${esc(ceiba.title)} (${esc(t.newTab)})</span></a>`)
+    .map((src) => zoom(src, img(src, ''), { label: `${t.viewImage}: ${ceiba.title}`, group: 'red-ceiba', className: 'thumb' }))
     .join('');
 
   // the founders, placed like the seeds of the mark
@@ -84,9 +84,9 @@ export function html(ctx) {
     <section class="block plate origin" id="red-origen" data-reveal>
       <div class="origin__text">
         <h3 class="block__title">${esc(n.origin.title)}</h3>
-        <figure class="origin__fig">${img(n.origin.image, '')}</figure>
+        <figure class="origin__fig">${zoom(n.origin.image, img(n.origin.image, ''), { label: `${t.viewImage}: ${n.origin.title}`, group: 'red-origen', className: 'zoom--fill' })}</figure>
         ${foldedParas(n.origin.body, t, { keep: 1 })}
-        <p class="fine">${link(n.map.image, `${icon('pin', 16)} ${esc(t.mapOf2019)}: ${esc(n.map.caption)}`, { t, raw: true })}</p>
+        <p class="fine">${zoom(n.map.image, `${icon('pin', 16)} ${esc(t.mapOf2019)}: ${esc(n.map.caption)}`, { group: 'red-origen' })}</p>
       </div>
       <div class="origin__time">
         <h4 class="mono-label">${esc(t.timeline)}</h4>

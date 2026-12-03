@@ -42,7 +42,7 @@ export function render(ctx) {
       </div>
       <div class="prose">
         <p>${g(m.highlight.text)}</p>
-        ${m.highlight.video ? h`<p><a class="btn btn--primary is-external" href="${m.highlight.video}" target="_blank" rel="noopener noreferrer">${icon('play', 16)}<span>${t('harmony.video')}</span><span class="visually-hidden"> (${c.ui.external})</span></a></p>` : ''}
+        ${m.highlight.video ? h`<p><a class="btn btn--primary" href="${m.highlight.video}" target="_blank" rel="noopener noreferrer" data-lightbox>${icon('play', 16)}<span>${t('harmony.video')}</span></a></p>` : ''}
       </div>
     </div>
   </section>

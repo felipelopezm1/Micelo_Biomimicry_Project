@@ -76,18 +76,6 @@ export function openPanel(content, { label = '', closeLabel = 'Cerrar', wide = f
   return dialog;
 }
 
-/** Thumbnails that open large in the panel: <a data-zoom href="big.jpg"><img alt=...></a> */
-export function bindZoom(root, { closeLabel }) {
-  root.addEventListener('click', (event) => {
-    const a = event.target.closest('a[data-zoom]');
-    if (!a || event.metaKey || event.ctrlKey || event.shiftKey) return;
-    event.preventDefault();
-    const img = a.querySelector('img');
-    const alt = a.dataset.alt || img?.alt || '';
-    openPanel(h`<figure class="zoom"><img src="${a.getAttribute('href')}" alt="${alt}" />${a.dataset.caption ? h`<figcaption>${a.dataset.caption}</figcaption>` : ''}</figure>`, { label: alt, closeLabel, wide: true });
-  });
-}
-
 /* --------------------------------------------------------------------- tabs */
 
 /**

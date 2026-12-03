@@ -39,8 +39,10 @@ function filter(c, s) {
 
 function personCard(p, ctx, bios) {
   const { c, t } = ctx;
+  // a card that opens a biography is a button: its portrait stays a picture
+  // there (the panel shows it large); every other portrait opens large itself
   const inner = h`
-    ${portrait(p)}
+    ${portrait(p, 'md', { open: !bios.has(p.id), group: 'miembros' })}
     <span class="person__text">
       <span class="person__name">${p.name}</span>
       ${p.role ? h`<span class="person__role">${p.role}</span>` : p.focus ? h`<span class="person__role">${p.focus}</span>` : ''}
