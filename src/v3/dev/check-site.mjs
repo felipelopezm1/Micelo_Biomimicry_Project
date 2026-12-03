@@ -149,7 +149,7 @@ if (want('content')) {
       await page.keyboard.press('Escape');
       check(`${tag} contact`, (await has(c.contact.lede)) && (await N('#formulario [required]')) === 3 && (await N('#cf-topic option')) === c.contact.topics.length && (await N(`#contacto a[href="mailto:${c.contact.email}"]`)) >= 1);
       check(`${tag} portal`, (await has(c.portal.lede)) && (await N('#portal .does > li')) === c.portal.features.length && (await N('[data-portal-form]')) === 1);
-      check(`${tag} footer and the way back`, (await N('footer a[href="/"]')) === 1 && (await N('footer a[href="/brand/"]')) === 1 && (await N('footer .site-footer__list a[target="_blank"]')) === c.meta.social.length);
+      check(`${tag} footer and the way back`, (await N('footer a[href="https://ri3-tres-versiones.vercel.app"]')) === 1 && (await N('footer a[href="/brand/"]')) === 1 && (await N('footer .site-footer__list a[target="_blank"]')) === c.meta.social.length);
       await ctx.close();
     }
   }

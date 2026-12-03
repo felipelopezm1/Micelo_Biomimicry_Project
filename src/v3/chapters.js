@@ -563,7 +563,7 @@ export function footerHTML(c, s) {
       <div>
         <h2 class="site-footer__h">${esc(s.footerSite)}</h2>
         <ul role="list" class="site-footer__list">
-          <li><a href="/">${esc(s.backToChooser)}</a></li>
+          <li><a href="https://ri3-tres-versiones.vercel.app">${esc(s.backToChooser)}</a></li>
           <li><a href="/brand/">${esc(s.brandSheet)}</a></li>
           <li><a href="#amanecer">${esc(c.ui.backToTop)}</a></li>
         </ul>
