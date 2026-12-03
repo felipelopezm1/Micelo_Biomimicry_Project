@@ -82,6 +82,7 @@ function mapSVG(ctx, m) {
           <title>${label}</title>
           <path d="${path(f)}" />
           ${small ? h`<circle class="map__halo" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="9" />` : ''}
+          <circle class="map__hit" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="12" />
         </a>`);
       for (const inst of k.institutions) {
         if (inst.lat == null || inst.lng == null) continue;
@@ -155,7 +156,8 @@ export function render(ctx) {
           ${m.regions.map((r) => h`<button type="button" class="pill pill--${r.tone}" data-region="${r.id}" aria-pressed="${String(active === r.id)}"><span class="pill__dot" aria-hidden="true"></span>${r.name} <span class="pill__n">${r.nInstitutions}</span></button>`)}
         </div>
       </div>
-      <p class="atlas__hint">${t('uni.hint')}</p>
+      <p class="atlas__hint atlas__hint--pointer">${t('uni.hint')}</p>
+      <p class="atlas__hint atlas__hint--touch">${t('uni.hint.touch')}</p>
     </div>
     <div class="atlas__stage">
       <div class="atlas__map">${mapSVG(ctx, m)}</div>
@@ -238,6 +240,15 @@ export function mount(root, ctx) {
     void from;
   };
 
+  // every country has an invisible circle a finger can find (map__hit): at
+  // least 24 px across on the screen, whatever the map's width and zoom
+  let shown = [0, 0, W, H];
+  const fitHits = () => {
+    if (svg.clientWidth) svg.style.setProperty('--u', (shown[2] / svg.clientWidth).toFixed(3));
+  };
+  const sizes = new ResizeObserver(fitHits);
+  sizes.observe(svg);
+
   const show = (next, { move = true } = {}) => {
     region = next;
     for (const pill of root.querySelectorAll('.pill[data-region]')) pill.setAttribute('aria-pressed', String(pill.dataset.region === region));
@@ -250,7 +261,11 @@ export function mount(root, ctx) {
       : `${countLabel(m.nInstitutions, t('uni.inst.one'), t('uni.inst.many'))} · ${countLabel(m.nCountries, t('uni.country.one'), t('uni.country.many'))}`;
     writeQuery({ region: region === 'all' ? '' : region });
     const view = views[region] || views.all;
-    const apply = (box) => svg.style.setProperty('--k', (box[2] / W).toFixed(3));
+    const apply = (box) => {
+      shown = box;
+      svg.style.setProperty('--k', (box[2] / W).toFixed(3));
+      fitHits();
+    };
     if (move) tweenViewBox(svg, view, apply);
     else {
       svg.setAttribute('viewBox', view.join(' '));
@@ -289,4 +304,5 @@ export function mount(root, ctx) {
   list.addEventListener('pointerleave', () => light(null));
 
   show(region, { move: false });
+  return () => sizes.disconnect();
 }

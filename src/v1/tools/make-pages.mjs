@@ -17,12 +17,20 @@ import { headerHTML, footerHTML } from '../shell-html.js';
 import { PAGES } from '../site.js';
 import { makeT } from '../strings.js';
 import { esc } from '../lib/html.js';
+import { early } from '../early.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const c = JSON.parse(readFileSync(join(root, 'src/shared/content/es.json'), 'utf8'));
 const t = makeT('es');
 const lang = 'es';
 const event = c.events.featured[0];
+
+/* the message a page shows when its content cannot be loaded (early.js) */
+const FAIL_WORDS = {
+  es: { fail: 'No se pudo cargar el contenido de esta página. Revisa la conexión e inténtalo de nuevo.', reload: 'Volver a cargar la página' },
+  en: { fail: 'The content of this page could not be loaded. Check the connection and try again.', reload: 'Reload the page' },
+};
+const EARLY = `(${early.toString()})(${JSON.stringify(FAIL_WORDS)});`;
 
 /* what each page says before the script arrives: [eyebrow, title, lede] */
 const HEADS = {
@@ -66,6 +74,9 @@ function page(id) {
         var t = localStorage.getItem('ri3:theme');
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
       } catch (e) {}
+    </script>
+    <script>
+      ${EARLY.split('\n').map((line) => (line ? `      ${line}` : '')).join('\n').trimStart()}
     </script>
     <link rel="stylesheet" href="/src/v1/v1.css" />
     <script type="module" src="/src/v1/main.js"></script>

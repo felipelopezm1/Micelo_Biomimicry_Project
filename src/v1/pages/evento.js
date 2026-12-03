@@ -214,7 +214,14 @@ function zonedToUtc(date, time, timeZone) {
 }
 
 const stamp = (date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-const icsText = (text) => String(text).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+/** TEXT values (RFC 5545, 3.3.11): a backslash, a semicolon and a comma are
+    escaped with a backslash, and a line break is written as \n. */
+const icsText = (text) =>
+  String(text)
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r\n|\r|\n/g, '\\n');
 /** Lines longer than 75 octets are folded (RFC 5545). */
 function fold(line) {
   const out = [];

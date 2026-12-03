@@ -587,3 +587,25 @@ a.is-external .icon--ext {
     break-inside: avoid;
   }
 }
+
+/* ------------------------------------------------------------ while loading */
+/* Until the page's content has been rendered, the main area already takes a
+   screen's height, so the footer waits below the fold instead of jumping
+   down when the content arrives (layout shift). */
+html:not(.is-ready):not(.is-failed) [data-main] {
+  min-height: 100vh;
+}
+/* the content could not be loaded (early.js): say so, with a way to retry */
+.load-fail {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  margin-top: var(--sheet-gap);
+  padding: var(--sheet-pad);
+  font-size: var(--text-lg);
+}
+
+/* the external-link arrow and the last letters of its link (html.js link) */
+.ext-tail {
+  white-space: nowrap;
+}

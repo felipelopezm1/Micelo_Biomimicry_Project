@@ -12,12 +12,13 @@ const TONES = ['pollen', 'spore', 'moss', 'teal', 'spore', 'pollen', 'teal', 'mo
 export function render(ctx) {
   const { c, t } = ctx;
   const seen = new Set();
+  const g = (text) => glossify(text, c.glossary, seen);
   return h`
   ${pageHead(ctx, {
     num: '04',
     eyebrow: t('nuclei.eyebrow'),
     title: c.ui.nav.nuclei,
-    lede: t('nuclei.lede'),
+    lede: g(t('nuclei.lede')),
     accent: 'spore',
     motif: { n: 89, family: 8, arms: [0, 1, 2, 3, 4, 5, 6, 7] },
   })}
@@ -47,11 +48,11 @@ export function render(ctx) {
         <div>
           <p class="eyebrow eyebrow--${tone}"><span class="eyebrow__num">${pad2(i + 1)}</span><span>${n.shortName}</span></p>
           <h2 class="nucleus__name">${n.name}</h2>
-          <p class="lede">${n.summary}</p>
+          <p class="lede">${g(n.summary)}</p>
         </div>
         ${media}
       </div>
-      ${n.body.length ? h`<div class="prose prose--cols">${n.body.map((p) => h`<p>${glossify(p, c.glossary, seen)}</p>`)}</div>` : ''}
+      ${n.body.length ? h`<div class="prose prose--cols">${n.body.map((p) => h`<p>${g(p)}</p>`)}</div>` : ''}
       ${gallery(n.images, { label: n.name, ctx })}
       ${n.videos.length ? h`<div class="nucleus__videos"><h3 class="minor-title">${t('nuclei.videos')}</h3>${linkList(n.videos.map((v) => ({ label: v.title, url: v.url })), ctx)}</div>` : ''}
     </section>`;

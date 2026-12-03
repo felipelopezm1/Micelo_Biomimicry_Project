@@ -69,23 +69,8 @@ export function renderShell(ctx) {
       toggleTheme();
       return;
     }
-    const more = target.closest('.nav__more');
-    if (more) {
-      const open = more.getAttribute('aria-expanded') === 'true';
-      closeSubs(more);
-      more.setAttribute('aria-expanded', String(!open));
-      return;
-    }
-    if (!target.closest('.sub')) closeSubs();
-    if (target.closest('[data-menu-open]')) {
-      document.getElementById('mobile-menu')?.showModal();
-      return;
-    }
-    const menu = target.closest('#mobile-menu');
-    if (menu && (target.closest('[data-menu-close]') || target === menu || target.closest('a'))) {
-      menu.close();
-      return;
-    }
+    // the Menu button, the menu's closing and the dropdowns are served by
+    // the page's own early script (early.js), from the moment the HTML is read
     if (target.closest('[data-bg-toggle]')) {
       background?.setPaused(!background.paused());
       syncPause();

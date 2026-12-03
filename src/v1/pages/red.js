@@ -22,7 +22,7 @@ export function render(ctx) {
   ];
   const withBio = n.founders.filter((f) => f.bio).length;
   return h`
-  ${pageHead(ctx, { num: '02', eyebrow: t('red.eyebrow'), title: n.title, lede: n.lede, index, accent: 'teal', motif: { n: 144, family: 13, arms: [0, 5, 8] } })}
+  ${pageHead(ctx, { num: '02', eyebrow: t('red.eyebrow'), title: n.title, lede: g(n.lede), index, accent: 'teal', motif: { n: 144, family: 13, arms: [0, 5, 8] } })}
 
   <section class="sheet sheet--raised" data-reveal>
     <div class="split split--read">
@@ -52,7 +52,7 @@ export function render(ctx) {
   <section class="sheet sheet--raised" id="que-hacemos" data-chapter="${index[1].label}" data-reveal>
     <div class="split split--media split--flip">
       <div>
-        ${sectionHead({ num: '02', title: n.whatWeDo.title, lede: n.whatWeDo.lede })}
+        ${sectionHead({ num: '02', title: n.whatWeDo.title, lede: g(n.whatWeDo.lede) })}
       </div>
       ${figure({ image: n.whatWeDo.image, alt: n.whatWeDo.title })}
     </div>
@@ -62,7 +62,7 @@ export function render(ctx) {
     <div class="areas">
       <div>
         <h3 class="areas__title">${n.whatWeDo.areasTitle}</h3>
-        <ul class="areas__list" role="list">${n.whatWeDo.areas.map((a) => h`<li>${a}</li>`)}</ul>
+        <ul class="areas__list" role="list">${n.whatWeDo.areas.map((a) => h`<li>${g(a)}</li>`)}</ul>
         <p>${more(href('nucleos'), t('red.nuclei.more'))}</p>
       </div>
       ${figure({ image: n.whatWeDo.areasImage, alt: n.whatWeDo.areasTitle, cls: 'figure--plain' })}
@@ -72,7 +72,7 @@ export function render(ctx) {
   <section class="sheet sheet--wash-moss" id="ceiba" data-chapter="${index[2].label}" data-reveal>
     <div class="split">
       <div>
-        ${sectionHead({ num: '03', eyebrow: n.ceiba.title, title: n.ceiba.name, lede: n.ceiba.lede })}
+        ${sectionHead({ num: '03', eyebrow: n.ceiba.title, title: n.ceiba.name, lede: g(n.ceiba.lede) })}
         <dl class="facts">
           <div><dt>${c.ui.institution}</dt><dd>${n.ceiba.place.institution}</dd></div>
           <div><dt>${c.ui.place}</dt><dd>${n.ceiba.place.city}, ${n.ceiba.place.country}</dd></div>
@@ -101,7 +101,7 @@ export function render(ctx) {
     <div class="split">
       ${sectionHead({ num: '05', title: c.harmony.title, lede: c.harmony.lede })}
       <div class="prose">
-        <p>${c.harmony.body[0]}</p>
+        <p>${g(c.harmony.body[0])}</p>
         <p>${more(href('armonia'), c.ui.readMore, 'btn btn--primary')}</p>
       </div>
     </div>

@@ -82,7 +82,12 @@ export function icon(name, size = 18) {
 export function link(url, label, { cls = '', externalLabel = '', attrs = '' } = {}) {
   if (!url) return h`<span class="${cls}">${label}</span>`;
   if (isExternal(url)) {
-    return h`<a class="${cls} is-external" href="${url}" target="_blank" rel="noopener noreferrer" ${raw(attrs)}>${label}${icon('ext', 14)}<span class="visually-hidden"> (${externalLabel})</span></a>`;
+    // the arrow never wraps onto a line alone: it is held to the last letters
+    // of the label (a short span that does not wrap), and a long last word
+    // can still break before them when the text is enlarged
+    const tail = typeof label === 'string' ? label.trimEnd().match(/^([\s\S]*?)(\S{1,3})$/) : null;
+    const text = tail ? h`${tail[1]}<span class="ext-tail">${tail[2]}${icon('ext', 14)}</span>` : h`${label}${icon('ext', 14)}`;
+    return h`<a class="${cls} is-external" href="${url}" target="_blank" rel="noopener noreferrer" ${raw(attrs)}>${text}<span class="visually-hidden"> (${externalLabel})</span></a>`;
   }
   const doc = /\.(pdf|jpg|jpeg|png)$/i.test(url);
   return h`<a class="${cls}" href="${url}" ${raw(doc ? 'target="_blank" rel="noopener"' : '')} ${raw(attrs)}>${label}</a>`;

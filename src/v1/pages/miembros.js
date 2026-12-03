@@ -26,11 +26,15 @@ function state(c) {
   };
 }
 
+/* every word of the search must be found somewhere in the name or the
+   institution, in any order: "Edilberto Perez" finds Edilberto Abel Pérez */
 function filter(c, s) {
-  const needle = norm(s.q.trim());
-  return c.members.people.filter(
-    (p) => (!s.grupo || p.group === s.grupo) && (!s.pais || p.iso2 === s.pais) && (!needle || norm(`${p.name} ${p.institution || ''}`).includes(needle)),
-  );
+  const words = norm(s.q).split(/\s+/).filter(Boolean);
+  return c.members.people.filter((p) => {
+    if ((s.grupo && p.group !== s.grupo) || (s.pais && p.iso2 !== s.pais)) return false;
+    const text = norm(`${p.name} ${p.institution || ''}`);
+    return words.every((word) => text.includes(word));
+  });
 }
 
 function personCard(p, ctx, bios) {
@@ -129,7 +133,7 @@ export function render(ctx) {
       </div>
       <p class="toolbar__note">${t('members.country.note').replace('{a}', withCountry).replace('{n}', m.people.length)}</p>
     </form>
-    <p class="result-count" role="status" aria-live="polite" data-count-line>${r.line}</p>
+    <p class="result-count" role="status" aria-live="polite" tabindex="-1" data-count-line>${r.line}</p>
     <div data-results>${r.html}</div>
   </section>
 
@@ -157,7 +161,6 @@ export function mount(root, ctx) {
   const form = root.querySelector('[data-toolbar]');
   const out = root.querySelector('[data-results]');
   const line = root.querySelector('[data-count-line]');
-  const section = root.querySelector('#personas');
 
   const update = ({ scroll = false } = {}) => {
     const r = results(ctx, s);
@@ -166,7 +169,12 @@ export function mount(root, ctx) {
     line.textContent = r.line;
     for (const pill of form.querySelectorAll('[data-grupo]')) pill.setAttribute('aria-pressed', String(pill.dataset.grupo === s.grupo));
     writeQuery({ grupo: s.grupo, pais: s.pais, q: s.q.trim(), p: s.p > 1 ? s.p : '', tipo: s.tipo });
-    if (scroll) section.scrollIntoView({ block: 'start', behavior: 'instant' });
+    // a new page of results: the reader lands on its first line ("25–48 of
+    // 121", just above the list), and so does the focus
+    if (scroll) {
+      line.scrollIntoView({ block: 'start', behavior: 'instant' });
+      line.focus({ preventScroll: true });
+    }
     swapIn(out.querySelectorAll('.person'));
     refresh();
   };
@@ -199,7 +207,6 @@ export function mount(root, ctx) {
     if (turn && !turn.disabled) {
       s.p = Number(turn.dataset.page);
       update({ scroll: true });
-      out.querySelector('.person, .person--open')?.closest('li')?.querySelector('button, a')?.focus({ preventScroll: true });
       return;
     }
     if (event.target.closest('[data-clear]')) {

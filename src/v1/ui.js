@@ -142,10 +142,31 @@ export function bindTabs(root, { onChange } = {}) {
 /* ----------------------------------------------------------------- glossary */
 
 /**
- * Mark glossary terms inside a paragraph of plain text. Returns HTML: the
- * text escaped, with the first use of each short term turned into a button
- * that opens its definition. `seen` is shared across the paragraphs of a page
- * so a term is marked once.
+ * The pattern of one word of a glossary term (folded: lower case, no
+ * accents), with the simple variants it takes in running text: the plural
+ * and, in Spanish, the other gender. "biomimetica" also finds biomimético,
+ * biomiméticas; "simbiosis" simbiosis and simbioses; "biomimetics" biomimetic.
+ * Short words (y, de, la, and) are taken as they are.
+ */
+function wordPattern(word) {
+  const w = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (word.length < 4 || !/^[a-z]+$/.test(word)) return w;
+  if (/is$/.test(word)) return `${w.slice(0, -2)}(?:is|es)`; // simbiosis, symbioses
+  if (/[ao]s$/.test(word)) return `${w.slice(0, -2)}(?:a|o|as|os)`; // números, primas
+  if (/s$/.test(word)) return `${w.slice(0, -1)}s?`; // biomimetics, biomimetic
+  if (/[ao]$/.test(word)) return `${w.slice(0, -1)}(?:a|o|as|os)`; // biomimética, biomimético
+  if (/z$/.test(word)) return `${w.slice(0, -1)}(?:z|ces)`;
+  if (/[^aeiou]y$/.test(word)) return `${w.slice(0, -1)}(?:y|ies)`; // territoriality
+  if (/[eiu]$/.test(word)) return `${w}s?`;
+  return `${w}(?:es|s)?`; // bioinspiración, bioinspiraciones; polymer, polymers
+}
+
+/**
+ * Mark glossary terms inside a piece of plain text (a paragraph, a lede, the
+ * text of a card). Returns HTML: the text escaped, with the first use of each
+ * term on the page, in any of its simple variants (wordPattern), turned into a
+ * button that opens its definition. `seen` is shared across the whole page so
+ * a term is marked once. Never call it on a heading or inside a link.
  */
 export function glossify(text, glossary, seen = new Set()) {
   const plain = String(text ?? '');
@@ -164,20 +185,16 @@ export function glossify(text, glossary, seen = new Set()) {
   glossary.forEach((entry, index) => {
     const term = entry.term;
     if (seen.has(index) || term.split(/\s+/).length > 3 || term.length < 6) return;
-    const needle = norm(term);
-    let from = 0;
-    while (from < folded.length) {
-      const at = folded.indexOf(needle, from);
-      if (at < 0) break;
-      const before = folded[at - 1];
-      const after = folded[at + needle.length];
-      const edge = (ch) => !ch || !/[a-z0-9]/.test(ch);
-      if (edge(before) && edge(after) && !hits.some((hit) => at < hit.end && at + needle.length > hit.at)) {
-        hits.push({ at, end: at + needle.length, index });
+    const words = norm(term).split(/\s+/).filter(Boolean);
+    const pattern = new RegExp(`(?<![a-z0-9])${words.map(wordPattern).join('\\s+')}(?![a-z0-9])`, 'g');
+    for (const match of folded.matchAll(pattern)) {
+      const at = match.index;
+      const end = at + match[0].length;
+      if (!hits.some((hit) => at < hit.end && end > hit.at)) {
+        hits.push({ at, end, index });
         seen.add(index);
         break;
       }
-      from = at + needle.length;
     }
   });
   if (!hits.length) return raw(esc(plain));

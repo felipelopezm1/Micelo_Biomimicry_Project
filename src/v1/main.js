@@ -3,7 +3,7 @@
  * once, loads the content in the reader's language and the page's own
  * module, renders, and re-renders when the language changes.
  */
-import { getLang, setLang, loadContent, onLangChange } from '../shared/i18n.js';
+import { getLang, loadContent, onLangChange } from '../shared/i18n.js';
 import { onThemeChange } from '../shared/theme.js';
 import { initBackground } from './bg.js';
 import { renderShell, setBackground } from './shell.js';
@@ -15,8 +15,9 @@ const page = document.body.dataset.page || 'home';
 const main = document.querySelector('[data-main]');
 const modules = import.meta.glob('./pages/*.js');
 
-// a language given in the address is remembered, so it carries to the next page
-if (new URLSearchParams(window.location.search).has('lang')) setLang(getLang());
+// a language given in the address is remembered by src/shared/i18n.js (and
+// taken out of the address, so Back does not undo a later choice): read it now
+getLang();
 
 setBackground(initBackground(page));
 
@@ -52,6 +53,7 @@ async function render({ first }) {
   }
   enter(root, { first, lang });
   window.__site = { version: 'v1', lang, page, ready: true };
+  document.documentElement.classList.remove('is-failed'); // an early error the render got past
   document.documentElement.classList.add('is-ready');
 }
 
@@ -61,4 +63,7 @@ onThemeChange(() => ctx && renderShell(ctx));
 render({ first: true }).catch((error) => {
   console.error('[v1] the page could not be rendered', error);
   window.__site = { version: 'v1', lang: getLang(), page, ready: false };
+  // a short message in the reader's language, with a link to load the page
+  // again (written into every page by make-pages.mjs, from early.js)
+  window.__v1fail?.();
 });

@@ -20,6 +20,101 @@
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
       } catch (e) {}
     </script>
+    <script>
+      (function early(words) {
+        var doc = document;
+        var root = doc.documentElement;
+
+        function lang() {
+          var pick = function (value) {
+            value = String(value || '').toLowerCase();
+            return value.indexOf('en') === 0 ? 'en' : value.indexOf('es') === 0 ? 'es' : '';
+          };
+          try {
+            var fromUrl = pick(new URLSearchParams(location.search).get('lang'));
+            if (fromUrl) return fromUrl;
+            var stored = pick(localStorage.getItem('ri3:lang'));
+            if (stored) return stored;
+          } catch (e) {
+            /* no storage: the browser's languages decide */
+          }
+          var prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+          for (var i = 0; i < prefs.length; i++) {
+            var found = pick(prefs[i]);
+            if (found) return found;
+          }
+          return 'es';
+        }
+
+        function closeSubs(except) {
+          var open = doc.querySelectorAll('.nav__more[aria-expanded="true"]');
+          for (var i = 0; i < open.length; i++) if (open[i] !== except) open[i].setAttribute('aria-expanded', 'false');
+        }
+
+        doc.addEventListener('click', function (event) {
+          var target = event.target;
+          if (!target || !target.closest) return;
+          var more = target.closest('.nav__more');
+          if (more) {
+            var expanded = more.getAttribute('aria-expanded') === 'true';
+            closeSubs(more);
+            more.setAttribute('aria-expanded', String(!expanded));
+            return;
+          }
+          if (!target.closest('.sub')) closeSubs(null);
+          if (target.closest('[data-menu-open]')) {
+            var dialog = doc.getElementById('mobile-menu');
+            if (dialog && !dialog.open) dialog.showModal();
+            return;
+          }
+          var menu = target.closest('#mobile-menu');
+          if (menu && (target.closest('[data-menu-close]') || target === menu || target.closest('a'))) menu.close();
+        });
+
+        window.__v1fail = function () {
+          if (root.classList.contains('is-failed')) return;
+          root.classList.add('is-failed');
+          var show = function () {
+            var page = doc.querySelector('[data-main] .page') || doc.querySelector('[data-main]');
+            if (!page) return;
+            var l = lang();
+            var w = words[l] || words.es;
+            var box = doc.createElement('section');
+            box.className = 'sheet load-fail';
+            box.lang = l; // the page around it may still be in Spanish
+            box.setAttribute('role', 'alert');
+            var text = doc.createElement('p');
+            text.textContent = w.fail;
+            var again = doc.createElement('a');
+            again.className = 'btn btn--primary btn--sm';
+            again.href = location.pathname + location.search + location.hash;
+            again.textContent = w.reload;
+            again.addEventListener('click', function (e) {
+              e.preventDefault();
+              location.reload();
+            });
+            box.appendChild(text);
+            box.appendChild(again);
+            page.appendChild(box);
+          };
+          if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', show);
+          else show();
+        };
+
+        // a module script that cannot load (itself or any piece it imports), or an
+        // error thrown before the page has rendered, leaves the page with its head
+        // only: say so
+        window.addEventListener(
+          'error',
+          function (event) {
+            var el = event.target;
+            if (el && el.tagName === 'SCRIPT' && el.type === 'module') window.__v1fail();
+            else if (event instanceof ErrorEvent && !(window.__site && window.__site.ready)) window.__v1fail();
+          },
+          true,
+        );
+      })({"es":{"fail":"No se pudo cargar el contenido de esta página. Revisa la conexión e inténtalo de nuevo.","reload":"Volver a cargar la página"},"en":{"fail":"The content of this page could not be loaded. Check the connection and try again.","reload":"Reload the page"}});
+    </script>
     <link rel="stylesheet" href="/src/v1/v1.css" />
     <script type="module" src="/src/v1/main.js"></script>
   </head>
@@ -185,7 +280,7 @@
         <p class="site-footer__label">Contacto</p>
         <p><a href="mailto:coordinacion@redinternacionalbiomimesis.org" class="site-footer__mail">coordinacion@redinternacionalbiomimesis.org</a></p>
         <ul role="list" class="site-footer__social">
-          <li><a class=" is-external" href="https://www.facebook.com/biom%C3%ADmesis-RI3-105722481845231/" target="_blank" rel="noopener noreferrer" title="Facebook">Facebook<svg class="icon icon--ext" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 16 17 7M9 7h8v8"/></svg><span class="visually-hidden"> (Enlace externo)</span></a></li><li><a class=" is-external" href="https://www.youtube.com/watch?v=lvEXXqjDGs0" target="_blank" rel="noopener noreferrer" title="YouTube (vídeos de los simposios, canal del Biomimetic Sciences Institute)">YouTube<svg class="icon icon--ext" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 16 17 7M9 7h8v8"/></svg><span class="visually-hidden"> (Enlace externo)</span></a></li>
+          <li><a class=" is-external" href="https://www.facebook.com/biom%C3%ADmesis-RI3-105722481845231/" target="_blank" rel="noopener noreferrer" title="Facebook">Faceb<span class="ext-tail">ook<svg class="icon icon--ext" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 16 17 7M9 7h8v8"/></svg></span><span class="visually-hidden"> (Enlace externo)</span></a></li><li><a class=" is-external" href="https://www.youtube.com/watch?v=lvEXXqjDGs0" target="_blank" rel="noopener noreferrer" title="YouTube (vídeos de los simposios, canal del Biomimetic Sciences Institute)">YouT<span class="ext-tail">ube<svg class="icon icon--ext" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 16 17 7M9 7h8v8"/></svg></span><span class="visually-hidden"> (Enlace externo)</span></a></li>
         </ul>
         <p><a class="btn btn--light btn--sm" href="/v1/contacto/">Escríbenos<svg class="icon icon--arrow" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
       </div>

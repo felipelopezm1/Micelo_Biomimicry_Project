@@ -331,9 +331,11 @@
     align-items: center;
   }
 }
+/* the featured event's cover is a 16:9 graphic with words on it: it is shown
+   whole, never cropped (a cover of another shape sits on the dark ground) */
 .feature__media {
   display: block;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: var(--radius-md);
   background: var(--forest-deep);
@@ -342,12 +344,17 @@
 .feature__media img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 22%;
-  transition: transform var(--dur-slower) var(--ease-out);
+  object-fit: contain;
 }
-.feature:hover .feature__media img {
-  transform: scale(1.04);
+.feature__media {
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+/* the cover lifts on hover rather than zooming, which would crop its words */
+.feature:hover .feature__media {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
 }
 .feature__body > * + * {
   margin-top: var(--space-3);
@@ -678,6 +685,17 @@
   color: var(--text-muted);
   font-size: var(--text-xs);
 }
+/* the hint speaks of hovering where a pointer can hover, of tapping elsewhere */
+@media (hover: hover) {
+  .atlas__hint--touch {
+    display: none;
+  }
+}
+@media (hover: none) {
+  .atlas__hint--pointer {
+    display: none;
+  }
+}
 .atlas__stage {
   display: grid;
   gap: var(--space-4);
@@ -753,6 +771,11 @@
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
   r: calc(9px * var(--k));
+}
+.map__hit {
+  fill: transparent;
+  stroke: none;
+  r: calc(12.5px * var(--u, 1)); /* --u: map units per screen pixel (universidades.js) */
 }
 .map__country.is-dim {
   opacity: 0.35;

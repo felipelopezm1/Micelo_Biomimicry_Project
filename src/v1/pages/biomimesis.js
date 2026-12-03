@@ -20,7 +20,7 @@ export function render(ctx) {
   ];
   const [lead, ...rest] = b.body;
   return h`
-  ${pageHead(ctx, { num: '01', eyebrow: t('bio.eyebrow'), title: b.title, lede: b.lede, index, accent: 'moss', motif: { n: 233, family: 21, arms: [0, 8, 13] } })}
+  ${pageHead(ctx, { num: '01', eyebrow: t('bio.eyebrow'), title: b.title, lede: g(b.lede), index, accent: 'moss', motif: { n: 233, family: 21, arms: [0, 8, 13] } })}
 
   <section class="sheet sheet--raised" id="que-es" data-chapter="${index[0].label}" data-reveal>
     <div class="split split--read">
@@ -33,14 +33,14 @@ export function render(ctx) {
   </section>
 
   <section class="sheet sheet--wash-moss" id="principios" data-chapter="${index[1].label}" data-reveal>
-    ${sectionHead({ num: '02', title: t('bio.principles.title'), lede: t('bio.principles.lede') })}
+    ${sectionHead({ num: '02', title: t('bio.principles.title'), lede: g(t('bio.principles.lede')) })}
     <ol class="principles principles--big" role="list">
       ${b.principles.map(
         (p, i) => h`
         <li class="principle principle--${['pollen', 'moss', 'teal'][i % 3]}" id="${p.id}">
           <span class="principle__n" aria-hidden="true">${pad2(i + 1)}</span>
           <h3 class="principle__title">${p.title}</h3>
-          <p>${p.text}</p>
+          <p>${g(p.text)}</p>
         </li>`,
       )}
     </ol>
@@ -54,7 +54,7 @@ export function render(ctx) {
   </section>
 
   <section class="sheet sheet--raised" id="casos" data-chapter="${index[3].label}" data-reveal>
-    ${sectionHead({ num: '04', title: b.casesTitle, lede: b.casesLede })}
+    ${sectionHead({ num: '04', title: b.casesTitle, lede: g(b.casesLede) })}
     <ol class="cases" role="list">
       ${b.cases.map(
         (k, i) => h`

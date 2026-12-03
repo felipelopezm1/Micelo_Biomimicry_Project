@@ -204,7 +204,7 @@ export function render(ctx) {
         </div>
       </div>
     </form>
-    <p class="result-count" role="status" aria-live="polite" data-count-line>${r.line}</p>
+    <p class="result-count" role="status" aria-live="polite" tabindex="-1" data-count-line>${r.line}</p>
     <div data-results>${r.html}</div>
     <p class="source">${t('pubs.external.note')}</p>
   </section>
@@ -227,7 +227,6 @@ export function mount(root, ctx) {
   const form = root.querySelector('[data-toolbar]');
   const out = root.querySelector('[data-results]');
   const line = root.querySelector('[data-count-line]');
-  const section = root.querySelector('#catalogo');
 
   const update = ({ scroll = false } = {}) => {
     const r = results(ctx, s);
@@ -237,7 +236,12 @@ export function mount(root, ctx) {
     for (const pill of form.querySelectorAll('[data-cat]')) pill.setAttribute('aria-pressed', String(pill.dataset.cat === s.cat));
     for (const seg of form.querySelectorAll('[data-vista]')) seg.setAttribute('aria-pressed', String(seg.dataset.vista === s.vista));
     writeQuery({ cat: s.cat, q: s.q.trim(), orden: s.orden, vista: s.vista === 'tarjetas' ? 'tarjetas' : '', p: s.p > 1 ? s.p : '' });
-    if (scroll) section.scrollIntoView({ block: 'start', behavior: 'instant' });
+    // a new page of results: the reader lands on its first line ("25–48 of
+    // 121", just above the list), and so does the focus
+    if (scroll) {
+      line.scrollIntoView({ block: 'start', behavior: 'instant' });
+      line.focus({ preventScroll: true });
+    }
     swapIn(out.querySelectorAll('.pub, .pubcard'));
     refresh();
   };
