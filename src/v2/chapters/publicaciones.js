@@ -198,12 +198,8 @@ export function init(root, ctx) {
   root.addEventListener('click', onClick);
   search.addEventListener('input', debounce(apply, 120));
   termSearch.addEventListener('input', debounce(applyTerms, 120));
-  // an open term has its own address (#termino-…), so it can be linked and reloaded
-  const onToggle = (event) => {
-    const li = event.target.closest?.('.term');
-    if (li && event.target.open && window.__site?.ready) history.replaceState(history.state, '', `#${li.id}`);
-    app.refresh();
-  };
+  // an open term has its own address (#termino-…) and its own step in the history: main.js keeps those
+  const onToggle = () => app.refresh();
   root.querySelector('[data-terms]').addEventListener('toggle', onToggle, true);
   // an address that names a term the filters are hiding: the filters step aside
   const onReveal = (event) => {

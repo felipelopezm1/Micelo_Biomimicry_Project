@@ -179,20 +179,33 @@ export function init(root, ctx) {
     holder,
     async () => {
       if (globe || disposed) return;
-      const { createGlobe } = await import('../globe.js');
+      let createGlobe;
+      try {
+        ({ createGlobe } = await import('../globe.js'));
+      } catch (error) {
+        // its code or its outlines did not arrive: the list beside it says the same
+        console.error(error);
+        holder.classList.add('globe--none');
+        return;
+      }
       if (disposed) return;
-      globe = await createGlobe({
-        root: holder,
-        base: holder.querySelector('.globe__base'),
-        over: holder.querySelector('.globe__over'),
-        tip: holder.querySelector('.globe__tip'),
-        nodes,
-        countries,
-        seed: { lat: place.lat, lng: place.lng, label: t.seedPlace },
-        onHover: (id) => mark(id, false),
-        onPick: (id) => mark(id, true),
-        isPaused: () => app.paused(),
-      });
+      try {
+        globe = await createGlobe({
+          root: holder,
+          base: holder.querySelector('.globe__base'),
+          over: holder.querySelector('.globe__over'),
+          tip: holder.querySelector('.globe__tip'),
+          nodes,
+          countries,
+          seed: { lat: place.lat, lng: place.lng, label: t.seedPlace },
+          onHover: (id) => mark(id, false),
+          onPick: (id) => mark(id, true),
+          isPaused: () => app.paused(),
+        });
+      } catch (error) {
+        console.error(error); // the world's outlines did not arrive
+        globe = null;
+      }
       if (!globe) holder.classList.add('globe--none');
     },
     () => {},
@@ -202,7 +215,14 @@ export function init(root, ctx) {
   /** the graph is built the first time it is asked for */
   async function ensureGraph() {
     if (graph || disposed) return;
-    const { createGraph } = await import('../graph.js');
+    let createGraph;
+    try {
+      ({ createGraph } = await import('../graph.js'));
+    } catch (error) {
+      console.error(error);
+      graphHolder.classList.add('globe--none');
+      return;
+    }
     if (disposed || graph) return;
     graph = createGraph({
       root: graphHolder,

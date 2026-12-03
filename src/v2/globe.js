@@ -343,7 +343,9 @@ export async function createGlobe({ root, base, over, tip, nodes, countries, see
     drag = null;
     root.classList.remove('is-dragging');
     if (wasClick) {
+      // a tap or a click shows what hover shows (a finger has no hover): the name, the light, the list's mark
       const hit = nearest(e);
+      setHot(hit ? hit.id : null, true);
       if (hit) onPick?.(hit.id);
     } else if (!reduced) inertia.on = true;
   };
@@ -379,7 +381,9 @@ export async function createGlobe({ root, base, over, tip, nodes, countries, see
     }
     tip.hidden = false;
     tip.textContent = `${p.name} · ${[p.city, p.country].filter(Boolean).join(', ')}`;
-    tip.style.left = `${Math.max(8, Math.min(size - 8, p.sx))}px`;
+    // kept whole inside the globe's square, by its real width
+    const half = Math.min(size / 2, tip.offsetWidth / 2 + 4);
+    tip.style.left = `${Math.max(half, Math.min(size - half, p.sx))}px`;
     tip.style.top = `${p.sy}px`;
   }
   const onKey = (e) => {
@@ -428,7 +432,8 @@ export async function createGlobe({ root, base, over, tip, nodes, countries, see
   over.addEventListener('pointermove', onMove);
   over.addEventListener('pointerup', onUp);
   over.addEventListener('pointercancel', onUp);
-  over.addEventListener('pointerleave', () => !drag && setHot(null, true));
+  // a finger leaves the globe the moment it lifts: what it tapped stays shown until the next tap
+  over.addEventListener('pointerleave', (e) => !drag && e.pointerType !== 'touch' && setHot(null, true));
   over.addEventListener('keydown', onKey);
   const ro = new ResizeObserver(() => {
     resize();

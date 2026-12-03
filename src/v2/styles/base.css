@@ -430,6 +430,15 @@ figcaption {
   .rail:not(:hover):not(:focus-within) a {
     width: auto;
   }
+  /* a sideways journey is passing behind the rail: the names step aside until it has gone (hover or focus brings them back) */
+  .is-journey .rail:not(:hover):not(:focus-within) a .rail__num,
+  .is-journey .rail:not(:hover):not(:focus-within) a .rail__name,
+  .is-journey .rail:not(:hover):not(:focus-within) a::after {
+    opacity: 0;
+  }
+  .is-journey .rail:not(:hover):not(:focus-within) a {
+    width: 1.6rem;
+  }
 }
 
 /* -------------------------------------------------------------------- dock */
@@ -468,8 +477,13 @@ figcaption {
   background: var(--bg-raised);
 }
 .dock__btn:disabled {
-  opacity: 0.4;
+  /* the button stays a solid plate over the text; only its arrow and ring fade */
   cursor: default;
+  color: var(--text-muted);
+  border-color: var(--hair);
+}
+.dock__btn:disabled svg {
+  opacity: 0.45;
 }
 .dock__btn[aria-pressed='true'] {
   border-color: var(--accent);
@@ -481,6 +495,65 @@ figcaption {
 @media (min-width: 900px) {
   .dock__label {
     display: inline;
+  }
+}
+/* On a phone the dock may not float over running text: it gets room of its own.
+   Upright, a bar along the bottom edge that the page ends above; on its side
+   (a low window), a column in the right margin that the page keeps clear of. */
+@media (max-width: 699px) {
+  :root {
+    --dock-h: calc(2.75rem + 2 * var(--space-2) + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(var(--dock-h) + var(--space-3));
+  }
+  body {
+    padding-bottom: var(--dock-h);
+  }
+  .dock {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    justify-content: space-between;
+    padding: var(--space-2) max(var(--gutter), env(safe-area-inset-right)) max(var(--space-2), env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
+    background: var(--bg-sunk);
+    border-top: 1px solid var(--hair);
+  }
+}
+@media (min-width: 700px) and (max-height: 499px) {
+  :root {
+    --dock-w: calc(2.75rem + var(--space-3) + env(safe-area-inset-right));
+  }
+  body {
+    padding-right: var(--dock-w);
+  }
+  .dock {
+    top: var(--header-h);
+    bottom: 0;
+    right: 0;
+    width: var(--dock-w);
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 env(safe-area-inset-right) 0 0;
+    background: var(--bg-sunk);
+    border-left: 1px solid var(--hair);
+  }
+  .dock__nav {
+    flex-direction: column;
+  }
+}
+@media (max-width: 699px), (min-width: 700px) and (max-height: 499px) {
+  .dock__btn {
+    background: var(--bg-sunk);
+  }
+}
+/* the header's chapter button on the narrowest phones: the number shows, the name is still said */
+@media (max-width: 359px) {
+  .top__chapter .top__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

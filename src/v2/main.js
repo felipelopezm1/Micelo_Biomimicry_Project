@@ -248,6 +248,19 @@ function pins() {
       el.classList.toggle('is-loose', plate.offsetHeight > vh - header - 48);
     }
 
+    // while a journey crosses the band of the window the chapter rail sits in, the rail's names step aside
+    const railBox = $('[data-rail]').getBoundingClientRect();
+    const crossing = new Set();
+    const journeyWatch = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) crossing.add(e.target);
+          else crossing.delete(e.target);
+        }
+        root.classList.toggle('is-journey', crossing.size > 0);
+      },
+      { rootMargin: railBox.height ? `${-Math.max(0, Math.round(railBox.top))}px 0px ${-Math.max(0, Math.round(vh - railBox.bottom))}px 0px` : '0px' },
+    );
     for (const box of gsap.utils.toArray('[data-hscroll]')) {
       const track = $('.hscroll__track', box);
       box.classList.remove('is-compact', 'is-side');
@@ -286,6 +299,9 @@ function pins() {
       const onFocus = (event) => {
         const card = event.target.closest('.hscroll__track > *');
         if (!card || !event.target.matches(':focus-visible')) return;
+        // already in sight (the focus handed back as a panel closes, say): the journey stays where it is
+        const r = card.getBoundingClientRect();
+        if (r.left >= box.getBoundingClientRect().left + parseFloat(getComputedStyle(box).paddingLeft) - 1 && r.right <= window.innerWidth + 1) return;
         const st = tween.scrollTrigger;
         box.scrollLeft = 0;
         const want = Math.min(1, Math.max(0, (card.offsetLeft - 40) / Math.max(1, distance())));
@@ -293,8 +309,11 @@ function pins() {
       };
       track.addEventListener('focusin', onFocus);
       context.add(() => () => track.removeEventListener('focusin', onFocus));
+      journeyWatch.observe(box);
     }
     return () => {
+      journeyWatch.disconnect();
+      root.classList.remove('is-journey');
       for (const box of document.querySelectorAll('[data-hscroll]')) box.classList.remove('is-pinned', 'is-compact', 'is-side');
       for (const el of document.querySelectorAll('.threshold')) el.classList.remove('is-loose');
     };
@@ -359,6 +378,7 @@ function arrive(index) {
   }
   const t = state.t;
   const label = $('[data-chapter-label]');
+  if (t) $('[data-menu-toggle]').title = `${t.chapters}: ${pad2(index + 1)} · ${t.chapterNames[ch.id]}`;
   if (label && t) label.innerHTML = `<span class="visually-hidden">${esc(t.chapters)}: </span><span class="top__num">${pad2(index + 1)}<span aria-hidden="true"> / ${CHAPTER_LIST.length}</span><span class="visually-hidden"> ${esc(t.chapterOf)} ${CHAPTER_LIST.length}, </span></span><span class="top__name">${esc(t.chapterNames[ch.id])}</span>`;
   for (const b of document.querySelectorAll('[data-step]')) {
     const step = Number(b.dataset.step);
@@ -437,8 +457,9 @@ function scrollToEl(el, smooth = true) {
  * that place; the reader's first touch, wheel or key lets go of it.
  */
 let held = null;
-function hold(el) {
-  held = el;
+/** `to` is an element to keep at the top, or a function that puts the page in its place */
+function hold(to) {
+  held = typeof to === 'function' ? to : () => to.isConnected && scrollToEl(to, false);
   const release = () => {
     held = null;
   };
@@ -446,7 +467,7 @@ function hold(el) {
   setTimeout(release, 6000);
 }
 function realign() {
-  if (held && held.isConnected) scrollToEl(held, false);
+  held?.();
 }
 
 /**
@@ -479,7 +500,15 @@ function bind() {
   // where the reader is, noted each time the scroll comes to rest in a settled layout
   let place = null;
   const notePlace = debounce(() => {
-    if (sameLayout() && state.tops.length) place = findPlace();
+    if (!sameLayout() || !state.tops.length) return;
+    place = findPlace();
+    // the entry itself remembers it too, so a reload comes back to this place and not to the chapter's top
+    if (!window.__site.ready || panels?.current || held) return;
+    try {
+      history.replaceState({ ...(history.state || {}), place: placeNow() }, '');
+    } catch {
+      /* too many changes in a short while (Safari): the next rest will note it */
+    }
   }, 160);
   window.addEventListener('scroll', notePlace, { passive: true });
   notePlace();
@@ -506,7 +535,7 @@ function bind() {
     if (opener) {
       event.preventDefault();
       closeMenu();
-      panels.open(opener.dataset.open);
+      panels.open(opener.dataset.open, { opener });
       return;
     }
     const langBtn = event.target.closest('[data-set-lang]');
@@ -543,8 +572,8 @@ function bind() {
         // the same journey as the browser's own, but smoothed, and with the focus taken along
         event.preventDefault();
         if (location.hash !== `#${id}`) {
-          // the entry being left remembers where the reader was
-          history.replaceState({ ...(history.state || {}), y: window.scrollY }, '');
+          // the entry being left remembers where the reader was (a place that survives a rotation)
+          history.replaceState({ ...(history.state || {}), place: placeNow() }, '');
           history.pushState(null, '', `#${id}`);
         }
         reveal(target);
@@ -559,24 +588,83 @@ function bind() {
     const id = decodeURIComponent(location.hash.slice(1));
     const isPanel = Boolean(id && ownerOf(id, state.c));
     const target = id && !isPanel ? document.getElementById(id) : null;
-    if (target) reveal(target);
+    // a glossary term or an activity opened as a step of the history closes when that step is left
+    for (const det of main.querySelectorAll(FOLD)) {
+      if (det.open && det.dataset.hist && det.parentElement.id !== id) {
+        delete det.dataset.hist;
+        det.dataset.silent = '1';
+        det.open = false;
+      }
+    }
+    if (target) {
+      reveal(target);
+      const fold = target.matches('.term, .ev') ? target.querySelector(':scope > details') : null;
+      if (fold) fold.dataset.hist = '1';
+    }
     // the page keeps its own place in the history (history.scrollRestoration is 'manual'):
     // back to where the reader was when they left this entry, or to what the address names
+    const place = event.state?.place;
     const y = event.state?.y;
     const restore = () => {
-      if (typeof y === 'number') scrollToY(y, false);
+      if (place) restorePlace(place);
+      else if (typeof y === 'number') scrollToY(y, false);
       else if (target && !isPanel) scrollToEl(target, false);
     };
-    restore();
-    requestAnimationFrame(restore);
-    setTimeout(restore, 90); // after anything the browser does on its own once the event is over
+    const refocus = foldFocus;
+    foldFocus = null;
+    const settle = () => {
+      restore();
+      if (refocus?.isConnected && (!document.activeElement || document.activeElement === document.body)) refocus.focus({ preventScroll: true });
+    };
+    settle();
+    requestAnimationFrame(settle);
+    setTimeout(settle, 90); // after anything the browser does on its own once the event is over
   });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !$('[data-menu]').hidden) {
+    if (event.key !== 'Escape') return;
+    if (!$('[data-menu]').hidden) {
       closeMenu();
       $('[data-menu-toggle]').focus();
+      return;
+    }
+    // Escape folds the glossary term or the activity the focus is in
+    const det = event.target.closest?.(FOLD);
+    if (det && det.open && main.contains(det)) {
+      event.preventDefault();
+      det.open = false;
+      det.querySelector(':scope > summary')?.focus();
     }
   });
+
+  // an opened glossary term or activity is a step of the history: its own address, Back folds it again
+  main.addEventListener(
+    'toggle',
+    (event) => {
+      const det = event.target;
+      if (!(det instanceof HTMLDetailsElement) || !det.matches(FOLD)) return;
+      if (det.dataset.silent) {
+        delete det.dataset.silent;
+        return;
+      }
+      const id = det.parentElement.id;
+      if (!window.__site.ready || !id) return;
+      if (det.open) {
+        if (decodeURIComponent(location.hash.slice(1)) === id) {
+          det.dataset.hist = '1';
+          return;
+        }
+        history.replaceState({ ...(history.state || {}), place: placeNow() }, '');
+        history.pushState({ fold: id }, '', `#${id}`);
+        det.dataset.hist = '1';
+      } else if (history.state?.fold === id) {
+        delete det.dataset.hist;
+        // the browser lets go of the focus when it goes back to an address: it is given back to the summary after
+        if (det.contains(document.activeElement)) foldFocus = det.querySelector(':scope > summary');
+        history.back();
+      }
+    },
+    true,
+  );
 
   // content that changes height (pictures arriving, "show more") moves the chapters
   let settle = 0;
@@ -597,6 +685,9 @@ function bind() {
 
   onLangChange(async (lang) => {
     const content = await loadContent(lang);
+    // what the reader has typed, filtered and chosen is carried into the other language
+    const ui = captureUI();
+    const place = findPlace();
     keepPlace(() => {
       state.lang = lang;
       state.c = content;
@@ -604,8 +695,11 @@ function bind() {
       window.__site.lang = lang;
       renderChrome();
       renderChapters();
+      restoreUI(ui);
       ScrollTrigger.refresh();
-    });
+    }, place);
+    // searches apply a moment later (they wait for the typing to stop): the place is found again after them
+    if (ui.searching) setTimeout(() => goToPlace(place), 300);
     root.dataset.chapter = '';
     follow();
     panels.refresh();
@@ -622,6 +716,62 @@ function bind() {
     });
     follow();
   });
+}
+
+/* ----------------------------------------------- what the reader has set, across a new language */
+const selectorOf = (el) =>
+  Object.entries(el.dataset)
+    .map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}="${CSS.escape(v)}"]`)
+    .join('');
+
+/** The values of the fields, the pressed filters and views, and what is unfolded, chapter by chapter. */
+function captureUI() {
+  const ui = { controls: [], pressed: [], folds: [], searching: false };
+  for (const chapter of main.querySelectorAll('.chapter')) {
+    chapter.querySelectorAll('input, select, textarea').forEach((el, n) => {
+      if (/^(hidden|submit|button|reset|file)$/.test(el.type)) return;
+      if (!(el.type === 'checkbox' || el.type === 'radio') && !el.value) return;
+      ui.controls.push({ chapter: chapter.id, n, value: el.value, checked: el.checked });
+      if (el.type === 'search') ui.searching = true;
+    });
+    for (const b of chapter.querySelectorAll('button[aria-pressed]')) {
+      const sel = selectorOf(b);
+      if (sel) ui.pressed.push({ chapter: chapter.id, sel, on: b.getAttribute('aria-pressed') === 'true' });
+    }
+    chapter.querySelectorAll('details').forEach((d, n) => d.open && ui.folds.push({ chapter: chapter.id, n }));
+  }
+  return ui;
+}
+
+function restoreUI(ui) {
+  const hash = location.hash;
+  const state0 = history.state;
+  for (const f of ui.folds) {
+    const d = document.getElementById(f.chapter)?.querySelectorAll('details')[f.n];
+    if (d && !d.open) {
+      if (d.matches(FOLD)) d.dataset.silent = '1';
+      d.open = true;
+    }
+  }
+  // the pressed ones first (a group, a category, a view), then a toggle that was let go
+  const press = (want) => {
+    for (const p of ui.pressed.filter((x) => x.on === want)) {
+      const b = document.getElementById(p.chapter)?.querySelector(p.sel);
+      if (!b || (b.getAttribute('aria-pressed') === 'true') === want) continue;
+      if (want || b.matches('[data-view-toggle]')) b.click();
+    }
+  };
+  press(true);
+  press(false);
+  for (const c of ui.controls) {
+    const el = document.getElementById(c.chapter)?.querySelectorAll('input, select, textarea')[c.n];
+    if (!el) continue;
+    if (el.type === 'checkbox' || el.type === 'radio') el.checked = c.checked;
+    else el.value = c.value;
+    el.dispatchEvent(new Event(el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio' ? 'change' : 'input', { bubbles: true }));
+  }
+  // choosing a view again must not move the address
+  if (location.hash !== hash) history.replaceState(state0, '', hash);
 }
 
 /* The reader's place: the piece of the page nearest the top of the window, and how far below the top it is. */
@@ -662,6 +812,55 @@ function goToPlace(place) {
   // that piece is gone or folded away: the same share of the way through the chapter
   const span = (state.tops[place.i + 1] ?? document.documentElement.scrollHeight) - state.tops[place.i];
   scrollToY(state.tops[place.i] + place.part * span, false);
+}
+
+/** The things that fold open in place and have an address of their own: a glossary term, an activity. */
+const FOLD = '.term > details, .ev > details';
+let foldFocus = null; // the summary of a fold just closed, to take the focus back after the history steps back
+
+/** The openers of a panel that can be seen now. */
+const visibleOpeners = (route) => [...main.querySelectorAll(`[data-open="${CSS.escape(route)}"]`)].filter((el) => el.getClientRects().length);
+
+/**
+ * Where the reader is, kept in the history: the height (exact while the window
+ * and the language stay the same), the piece of the chapter and its offset
+ * (for another window size, after a rotation or a reload) and, when a panel
+ * is opened, the control that opened it (to come back to it).
+ */
+function placeNow(opener) {
+  const place = { ...findPlace(), y: Math.round(window.scrollY), w: window.innerWidth, h: window.innerHeight, lang: state.lang };
+  if (opener?.dataset?.open && main.contains(opener)) {
+    const same = visibleOpeners(opener.dataset.open);
+    place.open = opener.dataset.open;
+    place.k = Math.max(0, same.indexOf(opener));
+    place.openTop = Math.round(opener.getBoundingClientRect().top);
+  }
+  return place;
+}
+
+/** Back to a place kept by placeNow. `reload`: the page was loaded again, so its heights are not to be trusted. */
+function restorePlace(place, { reload = false } = {}) {
+  measure();
+  const same = place.w === window.innerWidth && Math.abs(place.h - window.innerHeight) <= 120 && place.lang === state.lang;
+  if (same && !reload && typeof place.y === 'number') {
+    scrollToY(place.y, false);
+    return;
+  }
+  if (place.open) {
+    const list = visibleOpeners(place.open);
+    const el = list[place.k] || list[0];
+    if (el && !el.closest('.is-pinned')) {
+      // the opener where it was in the window, or as near as this window allows: always in sight
+      const header = $('.top').offsetHeight;
+      const dock = $('[data-dock]').getBoundingClientRect();
+      const bottom = dock.width > window.innerWidth * 0.6 ? dock.top : window.innerHeight; // the phone's bottom bar
+      const r = el.getBoundingClientRect();
+      const top = Math.max(header + 12, Math.min(place.openTop, bottom - Math.min(r.height, bottom - header - 24) - 12));
+      scrollToY(r.top + window.scrollY - top, false);
+      return;
+    }
+  }
+  goToPlace(place);
 }
 
 /**
@@ -726,6 +925,24 @@ function startScene() {
   }
 }
 
+/** The block that holds the control which opens a panel (a founder's seed, a portrait, a card), in the panel's own chapter. */
+function openerBlock(route, owner) {
+  const chapter = document.getElementById(owner);
+  const all = [...chapter.querySelectorAll(`[data-open="${CSS.escape(route)}"]`)];
+  const shown = all.find((el) => el.getClientRects().length);
+  let node = (shown || all[0])?.closest('.block, .hscroll, .stop, .fruit, .founders') || null;
+  // folded away (a list showing its first dozen, the field on a phone): the nearest piece that is on show
+  while (node && node !== chapter && !node.getClientRects().length) node = node.parentElement;
+  return node && node !== chapter ? node : chapter;
+}
+
+/** The person, nucleus or card that opens a panel, for the focus to return to when it was opened by its address. */
+function openerOf(route) {
+  const owner = ownerOf(route, state.c);
+  const chapter = owner ? document.getElementById(owner) : main;
+  return visibleOpeners(route).find((el) => chapter.contains(el)) || visibleOpeners(route)[0] || null;
+}
+
 async function boot() {
   // Back and Forward are answered here (see the popstate listener), not by the browser's guess
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -742,6 +959,8 @@ async function boot() {
     dialog: document.getElementById('panel'),
     getCtx: ctx,
     chapterHash,
+    remember: (opener) => placeNow(opener),
+    openerOf,
     // the page behind a panel stands still
     onToggle: (open) => (open ? lenis?.stop() : lenis?.start()),
   });
@@ -756,15 +975,24 @@ async function boot() {
   // an address that names a chapter, a block or a panel
   const hash = decodeURIComponent(location.hash.slice(1));
   const owner = hash ? ownerOf(hash, state.c) : null;
+  const target = !owner && hash ? document.getElementById(hash) : null;
+  // a reload: the entry still holds the place the reader had reached, in the chapter the address names
+  const kept = history.state?.place;
+  const named = owner || target?.closest('.chapter')?.id || (!hash ? CHAPTER_LIST[0].id : null);
+  // (the address follows the chapter in the upper third of the window, the place the one at its top: one apart at most)
+  const namedAt = CHAPTER_LIST.findIndex((ch) => ch.id === named);
+  const keep = kept && Number.isInteger(kept.i) && namedAt >= 0 && (namedAt === kept.i || namedAt === kept.i + 1) ? kept : null;
   if (owner) {
-    const i = CHAPTER_LIST.findIndex((ch) => ch.id === owner);
-    hold(document.getElementById(owner));
+    // behind the panel, the page rests on the block of the control that opens it, not on the chapter's top
+    hold(keep ? () => restorePlace(keep, { reload: true }) : openerBlock(hash, owner));
     realign();
     panels.sync();
-  } else if (hash && document.getElementById(hash)) {
-    const target = document.getElementById(hash);
+  } else if (target) {
     reveal(target);
-    hold(target);
+    hold(keep ? () => restorePlace(keep, { reload: true }) : target);
+    realign();
+  } else if (keep) {
+    hold(() => restorePlace(keep, { reload: true }));
     realign();
   }
   follow();
@@ -789,4 +1017,11 @@ async function boot() {
   window.addEventListener('load', settle);
 }
 
-boot();
+/** Something the page needs did not arrive: say so, in the page's language, with a way to try again. */
+function loadFailed(error) {
+  console.error(error);
+  if (window.__site.ready) return;
+  window.__ri3LoadFailed?.();
+}
+
+boot().catch(loadFailed);

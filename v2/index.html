@@ -18,6 +18,70 @@
     <meta property="og:image" content="/brand/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="stylesheet" href="/src/v2/styles.css" />
+    <script>
+      /* If the page's code does not arrive (a dropped file, a lost connection), the reader is told so,
+         in their language, with a way to try again, instead of being left with the first screen alone. */
+      (function () {
+        var shown = false;
+        function lang() {
+          try {
+            var q = new URLSearchParams(location.search).get('lang');
+            if (q === 'es' || q === 'en') return q;
+            var s = localStorage.getItem('ri3:lang');
+            if (s === 'es' || s === 'en') return s;
+          } catch (e) {}
+          var prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+          for (var i = 0; i < prefs.length; i += 1) {
+            if (/^es\b/i.test(prefs[i])) return 'es';
+            if (/^en\b/i.test(prefs[i])) return 'en';
+          }
+          return 'es';
+        }
+        function show() {
+          if (shown || (window.__site && window.__site.ready)) return;
+          if (!document.body) return document.addEventListener('DOMContentLoaded', show);
+          shown = true;
+          var en = lang() === 'en';
+          var box = document.createElement('div');
+          box.className = 'loadfail';
+          box.setAttribute('role', 'alert');
+          box.setAttribute('lang', en ? 'en' : 'es');
+          box.style.cssText =
+            'position:fixed;z-index:1000;left:1rem;right:1rem;bottom:1rem;max-width:34rem;margin:0 auto;padding:1rem 1.25rem;' +
+            'display:flex;flex-wrap:wrap;gap:.75rem 1rem;align-items:center;justify-content:space-between;' +
+            'background:var(--bg-raised,#0d1512);color:var(--text,#f2ede0);border:1px solid var(--line-strong,#5b6460);border-radius:12px;' +
+            'font:16px/1.5 var(--font-text,system-ui,sans-serif);box-shadow:0 10px 40px rgba(0,0,0,.6)';
+          var text = document.createElement('p');
+          text.style.margin = '0';
+          text.textContent = en
+            ? 'Part of this page did not load, so the story cannot start. Please reload the page.'
+            : 'Una parte de esta página no se ha cargado y el recorrido no puede empezar. Vuelve a cargar la página.';
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = en ? 'Reload' : 'Volver a cargar';
+          btn.style.cssText = 'font:inherit;font-weight:700;padding:.5rem 1.1rem;min-height:44px;border-radius:999px;border:0;background:var(--text,#f2ede0);color:var(--bg,#0d1512);cursor:pointer';
+          btn.onclick = function () {
+            location.reload();
+          };
+          box.appendChild(text);
+          box.appendChild(btn);
+          document.body.appendChild(box);
+        }
+        window.__ri3LoadFailed = show;
+        // the page's code (or a file it needs to start) could not be fetched: the error reaches the window
+        // in the capture phase from the script element; a script that broke while starting arrives as an error
+        window.addEventListener(
+          'error',
+          function (event) {
+            var el = event && event.target;
+            if (el && el.tagName === 'SCRIPT' && el.type === 'module') show();
+            else if (event && event.error) show();
+          },
+          true,
+        );
+        window.addEventListener('unhandledrejection', show);
+      })();
+    </script>
     <script type="module" src="/src/v2/main.js"></script>
   </head>
   <body>

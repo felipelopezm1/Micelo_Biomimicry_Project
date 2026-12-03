@@ -42,15 +42,7 @@ function smallEvent(e, ctx, kindLabel) {
   </li>`;
 }
 
-/** An opened course or activity has its own address (#actividad-…). */
-export function init(root) {
-  const onToggle = (event) => {
-    const li = event.target.closest?.('.ev');
-    if (li && event.target.open && window.__site?.ready) history.replaceState(history.state, '', `#${li.id}`);
-  };
-  root.addEventListener('toggle', onToggle, true);
-  return () => root.removeEventListener('toggle', onToggle, true);
-}
+/* An opened course or activity has its own address (#actividad-…) and its own step in the history: main.js keeps those. */
 
 export function html(ctx) {
   const { c, t, ui, lang } = ctx;

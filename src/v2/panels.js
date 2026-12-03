@@ -383,12 +383,15 @@ function build(route, ctx) {
  * @param {() => object} options.getCtx the current content, strings and language
  * @param {() => string} options.chapterHash the address to go back to when a panel closes
  * @param {(open: boolean) => void} [options.onToggle] told when a panel opens and when it closes
+ * @param {(opener?: Element) => object} [options.remember] where the reader is, kept in the entry being left
+ * @param {(route: string) => Element | null} [options.openerOf] the control that opens a panel, to take the focus back
  */
-export function createPanels({ dialog, getCtx, chapterHash, onToggle }) {
+export function createPanels({ dialog, getCtx, chapterHash, onToggle, remember, openerOf }) {
   const body = dialog.querySelector('[data-panel-body]');
   const closeBtn = dialog.querySelector('[data-panel-close]');
   let current = null;
   let pushed = false;
+  let closingAll = false; // a close (button, Escape, backdrop) steps back over every panel opened one from another
 
   function show(route) {
     const ctx = getCtx();
@@ -412,32 +415,42 @@ export function createPanels({ dialog, getCtx, chapterHash, onToggle }) {
     return true;
   }
 
-  function open(route, { push = true } = {}) {
+  function open(route, { push = true, opener = null } = {}) {
     const wasOpen = dialog.open;
-    const y = window.scrollY;
+    // read before the new panel is shown: where the reader is, on the page or down the panel open now
+    const kept = wasOpen ? { panelScroll: [dialog.scrollTop, body.scrollTop] } : { place: remember?.(opener) };
     if (!show(route)) return false;
     if (push) {
-      if (wasOpen && pushed) history.replaceState({ panel: true }, '', `#${route}`);
-      else {
-        // the entry being left remembers where the reader was, so Back returns them exactly there
-        history.replaceState({ ...(history.state || {}), y }, '');
-        history.pushState({ panel: true }, '', `#${route}`);
-        pushed = true;
-      }
+      // a panel opened from another (a publication from the event) is a step of its own: Back returns to the first.
+      // `panel` counts the panels opened one from another, so a close can step back over all of them at once
+      const depth = wasOpen && pushed ? (Number(history.state?.panel) || 1) + 1 : 1;
+      history.replaceState({ ...(history.state || {}), ...kept }, '');
+      history.pushState({ panel: depth }, '', `#${route}`);
+      pushed = true;
     }
     return true;
   }
 
   function shut() {
+    const was = current;
     if (dialog.open) dialog.close();
     current = null;
+    if (!was) return;
+    // the focus goes back to what opened the panel; opened by its address, to the control that opens it.
+    // The browser may let go of it again as it steps back to the chapter's address: it is given back after
+    const back = document.activeElement?.closest('main') ? document.activeElement : openerOf?.(was);
+    back?.focus({ preventScroll: true });
+    setTimeout(() => {
+      if (back?.isConnected && !dialog.open && (!document.activeElement || document.activeElement === document.body)) back.focus({ preventScroll: true });
+    }, 120);
   }
 
   function close() {
     if (!dialog.open) return;
     if (pushed) {
       pushed = false;
-      history.back(); // popstate closes it and puts the chapter's address back
+      closingAll = true;
+      history.go(-(Number(history.state?.panel) || 1)); // popstate closes it and puts the chapter's address back
     } else {
       shut();
       history.replaceState(null, '', chapterHash());
@@ -457,8 +470,25 @@ export function createPanels({ dialog, getCtx, chapterHash, onToggle }) {
   /** Follow the address: back and forward buttons, typed hashes, links. */
   function sync() {
     const route = decodeURIComponent(location.hash.slice(1));
+    const all = closingAll;
+    closingAll = false;
+    if (all && route && ownerOf(route, getCtx().c) && !history.state?.panel) {
+      // stepped back to a panel that was opened by its own address: it closes too, onto its chapter
+      pushed = false;
+      shut();
+      history.replaceState(null, '', chapterHash());
+      return false;
+    }
     if (route && ownerOf(route, getCtx().c)) {
-      if (route !== current || !dialog.open) show(route);
+      if (route !== current || !dialog.open) {
+        show(route);
+        // back to a panel left for another: as far down it as the reader was
+        const at = history.state?.panelScroll;
+        if (at) {
+          dialog.scrollTop = at[0];
+          body.scrollTop = at[1];
+        }
+      }
       pushed = Boolean(history.state?.panel);
       return true;
     }

@@ -102,6 +102,7 @@ export function init(root, ctx) {
   const caption = root.querySelector('[data-field-caption]');
   const haystack = people.map((p) => fold([p.name, p.institution, p.country, p.role, p.focus].filter(Boolean).join(' ')));
   let field = null;
+  let fieldFailed = false;
   let disposed = false;
   let group = 'all';
   let listBuilt = false;
@@ -135,7 +136,7 @@ export function init(root, ctx) {
   }
 
   function setView(next) {
-    view = next;
+    view = fieldFailed ? 'list' : next;
     const list = view === 'list';
     if (list && !listBuilt) {
       listEl.innerHTML = people.map((p) => personCard(p, ctx)).join('');
@@ -148,7 +149,7 @@ export function init(root, ctx) {
     toggle.setAttribute('aria-pressed', String(list));
     toggle.querySelector('span').textContent = list ? t.viewAsField : t.viewAsList;
     toggle.querySelector('svg').outerHTML = icon(list ? 'net' : 'list', 16);
-    if (!list) ensureField();
+    if (!list && !fieldFailed) ensureField();
     apply();
     app.refresh();
   }
@@ -158,14 +159,28 @@ export function init(root, ctx) {
       field?.relayout();
       return;
     }
-    const { createField } = await import('../field.js');
+    let createField;
+    try {
+      ({ createField } = await import('../field.js'));
+    } catch (error) {
+      // the field's code did not arrive: the same people as a list, which needs nothing more
+      console.error(error);
+      if (disposed) return;
+      fieldFailed = true;
+      toggle.hidden = true;
+      setView('list');
+      return;
+    }
     if (disposed || field) return;
     field = createField({ root: fieldEl, people, groups: m.groups, noCountry: t.noCountry });
+    // the grouping chosen before the field was drawn (or carried over from the other language)
+    const mode = root.querySelector('[data-mode][aria-pressed="true"]')?.dataset.mode;
+    if (mode && mode !== 'group') field.setMode(mode);
     apply();
     app.refresh();
   }
 
-  const unwatch = whenVisible(root, () => view === 'field' && ensureField(), () => {}, { rootMargin: '1200px' });
+  const unwatch = whenVisible(root, () => view === 'field' && !fieldFailed && ensureField(), () => {}, { rootMargin: '1200px' });
 
   const onClick = (event) => {
     const chip = event.target.closest('[data-group]');

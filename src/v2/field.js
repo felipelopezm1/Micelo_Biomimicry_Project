@@ -101,7 +101,8 @@ export function createField({ root, people, groups, noCountry }) {
       .force('hit', forceCollide(D / 2 + 3.5).iterations(2))
       .stop();
     for (let i = 0; i < 180; i += 1) sim.tick();
-    const half = D / 2 + 2;
+    // a portrait grows by half on hover and focus (around its own centre): room for that inside the field
+    const half = D * 0.75 + 2;
     for (const n of sims) {
       pos[n.i].x = Math.max(half, Math.min(W - half, n.x));
       pos[n.i].y = Math.max(half + 20, Math.min(H - half, n.y));
@@ -124,15 +125,21 @@ export function createField({ root, people, groups, noCountry }) {
 
   function place() {
     buttons.forEach((b, i) => {
-      b.style.transform = `translate(${(pos[i].x - D / 2).toFixed(1)}px, ${(pos[i].y - D / 2).toFixed(1)}px)`;
+      // the CSS `translate` property, not `transform`: it is applied after `scale`, so a portrait that
+      // grows on hover or focus grows where it stands instead of having its offset multiplied too
+      b.style.transform = '';
+      b.style.translate = `${(pos[i].x - D / 2).toFixed(1)}px ${(pos[i].y - D / 2).toFixed(1)}px`;
       b.dataset.tone = clusters[pos[i].cluster]?.tone || 'moss';
     });
     labelsEl.innerHTML = clusters
-      .map((k) => {
-        const x = Math.max(60, Math.min(W - 60, k.cx));
-        return `<span class="field__label" data-tone="${k.tone}" style="left:${x.toFixed(0)}px;top:${Math.max(2, k.top - 26).toFixed(0)}px">${escapeText(k.name)} <b>${k.members.length}</b></span>`;
-      })
+      .map((k) => `<span class="field__label" data-tone="${k.tone}" style="left:${k.cx.toFixed(0)}px;top:${Math.max(2, k.top - 26).toFixed(0)}px">${escapeText(k.name)} <b>${k.members.length}</b></span>`)
       .join('');
+    // each label kept whole inside the field, by its real width
+    for (const label of labelsEl.children) {
+      const half = label.offsetWidth / 2 + 6;
+      const x = parseFloat(label.style.left);
+      label.style.left = `${Math.round(half * 2 > W ? W / 2 : Math.max(half, Math.min(W - half, x)))}px`;
+    }
   }
   const escapeText = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 
@@ -173,6 +180,14 @@ export function createField({ root, people, groups, noCountry }) {
     ctx.globalAlpha = 1;
   }
 
+  // the field clips what overflows it, and the browser would scroll it to show a focused portrait
+  // whose glow reaches past the edge: it stays put, and the portrait is moved into view with the page
+  const keepStill = () => {
+    if (root.scrollLeft || root.scrollTop) root.scrollTo(0, 0);
+  };
+  root.addEventListener('scroll', keepStill);
+  root.addEventListener('focusin', keepStill);
+
   const ro = new ResizeObserver(() => {
     if (Math.round(root.clientWidth) !== W && root.clientWidth) layout();
   });
@@ -193,6 +208,8 @@ export function createField({ root, people, groups, noCountry }) {
     relayout: layout,
     destroy() {
       ro.disconnect();
+      root.removeEventListener('scroll', keepStill);
+      root.removeEventListener('focusin', keepStill);
     },
   };
 }
