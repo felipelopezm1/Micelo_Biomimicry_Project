@@ -1,0 +1,263 @@
+/*
+ * RI³ · design tokens
+ *
+ * Colour, type, spacing, radius, shadow and motion as CSS custom properties,
+ * in a light theme (default) and a dark theme.
+ *
+ * Themes: the page follows the system (prefers-color-scheme) unless the root
+ * element says otherwise with data-theme="light" or data-theme="dark"
+ * (src/shared/theme.js sets it). Any element can also carry data-theme to
+ * turn one section light or dark: the semantic tokens are redefined on it.
+ *
+ * The colours are mirrored in src/shared/brand/mark.js (`palette`). Change
+ * both together. The contrast figures are in docs/design/brand.md.
+ */
+
+:root {
+  /* ---------------------------------------------------------- raw palette */
+  --soil: #1b1813; /* near-black, warm: text */
+  --soil-soft: #57524a; /* secondary text on light */
+  --forest: #0f3d2e; /* the brand's deep green */
+  --forest-deep: #0a2a20;
+  --paper: #f7f2e8; /* warm light ground */
+  --paper-bright: #fffdf8; /* cards on paper */
+  --paper-shade: #eee7d8; /* wells and bands on paper */
+  --night: #0d1512; /* dark ground: soil at night, a little green */
+  --night-raised: #15211c;
+  --night-sunk: #080e0c;
+  --moon: #f2ede0; /* text on dark */
+  --moon-soft: #b3b8a8; /* secondary text on dark */
+
+  /* four accents taken from living things; each has four steps:
+     -ink (text on light, AA), base (fills), -glow (on dark, AA), -wash (tints) */
+  --moss-ink: #3d6719;
+  --moss: #5c8a2e;
+  --moss-glow: #9fce6c;
+  --moss-wash: #e6edd3;
+  --moss-wash-dark: #1b2a17;
+
+  --teal-ink: #0d6165;
+  --teal: #17858a;
+  --teal-glow: #5fd0c7;
+  --teal-wash: #d9ece8;
+  --teal-wash-dark: #12292a;
+
+  --pollen-ink: #855600;
+  --pollen: #e9a31a;
+  --pollen-glow: #f4bc4b;
+  --pollen-wash: #f8e9c4;
+  --pollen-wash-dark: #2e2410;
+
+  --spore-ink: #5b41a6;
+  --spore: #8c6fd1;
+  --spore-glow: #bba7f6;
+  --spore-wash: #e9e2f6;
+  --spore-wash-dark: #221d38;
+
+  /* ------------------------------------------------------------------ type */
+  --font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  --font-text: 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', Verdana, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Code', 'Menlo', 'Consolas', monospace;
+
+  /* a fluid scale: each step grows between a 360 px and a 1440 px viewport */
+  --text-xs: clamp(0.8125rem, 0.79rem + 0.09vw, 0.875rem); /* 13 to 14: labels, captions */
+  --text-sm: clamp(0.9375rem, 0.92rem + 0.09vw, 1rem); /* 15 to 16: secondary */
+  --text-body: clamp(1.0625rem, 1.02rem + 0.19vw, 1.1875rem); /* 17 to 19: body */
+  --text-lg: clamp(1.25rem, 1.19rem + 0.28vw, 1.4375rem); /* 20 to 23: lead paragraphs */
+  --text-xl: clamp(1.5rem, 1.4rem + 0.46vw, 1.8125rem); /* 24 to 29: h4 */
+  --text-2xl: clamp(1.8125rem, 1.62rem + 0.83vw, 2.375rem); /* 29 to 38: h3 */
+  --text-3xl: clamp(2.25rem, 1.92rem + 1.48vw, 3.25rem); /* 36 to 52: h2 */
+  --text-4xl: clamp(2.75rem, 2.17rem + 2.59vw, 4.5rem); /* 44 to 72: h1 */
+  --text-5xl: clamp(3.25rem, 2.17rem + 4.81vw, 6.5rem); /* 52 to 104: hero */
+
+  --leading-tight: 1.05; /* hero and h1 */
+  --leading-snug: 1.2; /* headings */
+  --leading-body: 1.6; /* running text */
+  --leading-loose: 1.75; /* long reads, small text */
+
+  --tracking-tight: -0.022em; /* large display */
+  --tracking-normal: 0;
+  --tracking-wide: 0.08em; /* small caps labels */
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* 1ch is the width of "0", and the text face's zero is wide: 46ch holds
+     about 70 characters of running text, the longest comfortable line */
+  --measure: 46ch;
+  --measure-narrow: 32ch;
+
+  /* --------------------------------------------------------------- spacing */
+  --space-1: 0.25rem; /* 4 */
+  --space-2: 0.5rem; /* 8 */
+  --space-3: 0.75rem; /* 12 */
+  --space-4: 1rem; /* 16 */
+  --space-5: 1.5rem; /* 24 */
+  --space-6: 2rem; /* 32 */
+  --space-7: 3rem; /* 48 */
+  --space-8: 4rem; /* 64 */
+  --space-9: 6rem; /* 96 */
+  --space-10: 8rem; /* 128 */
+  --space-11: 12rem; /* 192 */
+
+  --gutter: clamp(1.25rem, 0.5rem + 3.6vw, 4rem); /* page side padding */
+  --section: clamp(4rem, 2.5rem + 7vw, 9rem); /* space between sections */
+  --page: 76rem; /* widest content column */
+  --page-wide: 92rem;
+
+  /* ---------------------------------------------------------------- radius */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-xl: 36px;
+  --radius-pill: 999px;
+
+  /* ---------------------------------------------------------------- motion */
+  --dur-instant: 90ms; /* press feedback */
+  --dur-fast: 160ms; /* hover, small state changes */
+  --dur-base: 280ms; /* most transitions */
+  --dur-slow: 520ms; /* panels, reveals */
+  --dur-slower: 900ms; /* hero entrances */
+  --dur-grow: 1600ms; /* things that grow: the mark, a network */
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* arrive and settle: the default */
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0); /* leave */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); /* move from A to B */
+  --ease-grow: cubic-bezier(0.34, 1.4, 0.64, 1); /* a small overshoot, like a shoot unfurling */
+  --ease-linear: linear;
+
+  /* ----------------------------------------------------------------- layers */
+  --z-base: 0;
+  --z-raised: 10;
+  --z-sticky: 100;
+  --z-overlay: 1000;
+  --z-toast: 1100;
+
+  color-scheme: light dark;
+}
+
+/* ------------------------------------------------------------ light theme */
+:root,
+[data-theme='light'] {
+  --bg: var(--paper);
+  --bg-raised: var(--paper-bright);
+  --bg-sunk: var(--paper-shade);
+  --text: var(--soil);
+  --text-muted: var(--soil-soft);
+  --heading: var(--forest);
+  --line: #d8cfbb; /* hairlines, decorative */
+  --line-strong: #857e6c; /* borders that must be seen: inputs, 3:1 on every light ground */
+  --brand: var(--forest);
+  --on-brand: var(--paper);
+  --link: var(--teal-ink);
+  --link-hover: var(--forest);
+  --focus: var(--spore-ink);
+  --selection: var(--pollen-wash);
+
+  /* accents as fills and large shapes */
+  --accent-moss: var(--moss);
+  --accent-teal: var(--teal);
+  --accent-pollen: var(--pollen);
+  --accent-spore: var(--spore);
+  /* accents as text (4.5:1 or better on every ground of the theme) */
+  --ink-moss: var(--moss-ink);
+  --ink-teal: var(--teal-ink);
+  --ink-pollen: var(--pollen-ink);
+  --ink-spore: var(--spore-ink);
+  /* accents as tinted surfaces (body text stays AA on them) */
+  --wash-moss: var(--moss-wash);
+  --wash-teal: var(--teal-wash);
+  --wash-pollen: var(--pollen-wash);
+  --wash-spore: var(--spore-wash);
+
+  --shadow-color: 38 30% 18%;
+  --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.08), 0 1px 1px hsl(var(--shadow-color) / 0.05);
+  --shadow-md: 0 2px 4px hsl(var(--shadow-color) / 0.06), 0 8px 20px -6px hsl(var(--shadow-color) / 0.14);
+  --shadow-lg: 0 4px 8px hsl(var(--shadow-color) / 0.05), 0 24px 48px -16px hsl(var(--shadow-color) / 0.22);
+  --glow: 0 0 0 transparent; /* light theme: nothing glows */
+
+  color-scheme: light;
+}
+
+/* ------------------------------------------------------------- dark theme */
+[data-theme='dark'] {
+  --bg: var(--night);
+  --bg-raised: var(--night-raised);
+  --bg-sunk: var(--night-sunk);
+  --text: var(--moon);
+  --text-muted: var(--moon-soft);
+  --heading: var(--moon);
+  --line: #26352e;
+  --line-strong: #6f7c72;
+  --brand: var(--moss-glow);
+  --on-brand: var(--night);
+  --link: var(--teal-glow);
+  --link-hover: var(--moon);
+  --focus: var(--pollen-glow);
+  --selection: #3a4a1f;
+
+  --accent-moss: var(--moss-glow);
+  --accent-teal: var(--teal-glow);
+  --accent-pollen: var(--pollen-glow);
+  --accent-spore: var(--spore-glow);
+  --ink-moss: var(--moss-glow);
+  --ink-teal: var(--teal-glow);
+  --ink-pollen: var(--pollen-glow);
+  --ink-spore: var(--spore-glow);
+  --wash-moss: var(--moss-wash-dark);
+  --wash-teal: var(--teal-wash-dark);
+  --wash-pollen: var(--pollen-wash-dark);
+  --wash-spore: var(--spore-wash-dark);
+
+  --shadow-color: 160 40% 2%;
+  --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.5);
+  --shadow-md: 0 2px 4px hsl(var(--shadow-color) / 0.4), 0 10px 24px -6px hsl(var(--shadow-color) / 0.6);
+  --shadow-lg: 0 4px 8px hsl(var(--shadow-color) / 0.4), 0 28px 56px -16px hsl(var(--shadow-color) / 0.8);
+  --glow: 0 0 24px hsl(96 50% 62% / 0.35); /* bioluminescence, for v2 and v3 */
+
+  color-scheme: dark;
+}
+
+/* the system's choice, unless the root says light */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: var(--night);
+    --bg-raised: var(--night-raised);
+    --bg-sunk: var(--night-sunk);
+    --text: var(--moon);
+    --text-muted: var(--moon-soft);
+    --heading: var(--moon);
+    --line: #26352e;
+    --line-strong: #6f7c72;
+    --brand: var(--moss-glow);
+    --on-brand: var(--night);
+    --link: var(--teal-glow);
+    --link-hover: var(--moon);
+    --focus: var(--pollen-glow);
+    --selection: #3a4a1f;
+
+    --accent-moss: var(--moss-glow);
+    --accent-teal: var(--teal-glow);
+    --accent-pollen: var(--pollen-glow);
+    --accent-spore: var(--spore-glow);
+    --ink-moss: var(--moss-glow);
+    --ink-teal: var(--teal-glow);
+    --ink-pollen: var(--pollen-glow);
+    --ink-spore: var(--spore-glow);
+    --wash-moss: var(--moss-wash-dark);
+    --wash-teal: var(--teal-wash-dark);
+    --wash-pollen: var(--pollen-wash-dark);
+    --wash-spore: var(--spore-wash-dark);
+
+    --shadow-color: 160 40% 2%;
+    --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.5);
+    --shadow-md: 0 2px 4px hsl(var(--shadow-color) / 0.4), 0 10px 24px -6px hsl(var(--shadow-color) / 0.6);
+    --shadow-lg: 0 4px 8px hsl(var(--shadow-color) / 0.4), 0 28px 56px -16px hsl(var(--shadow-color) / 0.8);
+    --glow: 0 0 24px hsl(96 50% 62% / 0.35);
+
+    color-scheme: dark;
+  }
+}

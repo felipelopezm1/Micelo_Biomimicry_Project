@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RI³ · Hoja de marca</title>
+    <meta
+      name="description"
+      content="La marca de la RI³, Red Internacional de Biomímesis: el logo y sus candidatos, la paleta con cifras de contraste, la tipografía y el movimiento."
+    />
+    <meta name="theme-color" content="#F7F2E8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0D1512" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+    <meta property="og:title" content="RI³ · Hoja de marca" />
+    <meta property="og:image" content="/brand/og.png" />
+    <script>
+      try {
+        var t = localStorage.getItem('ri3:theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="/src/brand-sheet/brand-sheet.css" />
+    <script type="module" src="/src/brand-sheet/main.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido" data-i18n="skip">Saltar al contenido</a>
+
+    <header class="top container">
+      <a class="top__logo" href="/" data-logo aria-label="RI³ · Red Internacional de Biomímesis">
+        <img src="/brand/logo-horizontal.svg" alt="" width="333" height="64" />
+      </a>
+      <div class="top__tools">
+        <a class="top__back" href="/" data-i18n="back">← Las tres versiones</a>
+        <div class="lang" role="group" aria-label="Idioma" data-i18n-attr="aria-label:lang.label">
+          <button type="button" class="lang__btn" data-lang="es" aria-pressed="true" lang="es">
+            <span aria-hidden="true">ES</span><span class="visually-hidden">Español</span>
+          </button>
+          <button type="button" class="lang__btn" data-lang="en" aria-pressed="false" lang="en">
+            <span aria-hidden="true">EN</span><span class="visually-hidden">English</span>
+          </button>
+        </div>
+        <button type="button" class="theme" data-theme-toggle aria-label="Cambiar a tema oscuro">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+            <path class="theme__moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+            <g class="theme__sun">
+              <circle cx="12" cy="12" r="4.2" />
+              <path
+                d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"
+              />
+            </g>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="contenido">
+      <!-- ------------------------------------------------------------ hero -->
+      <section class="intro container" aria-labelledby="intro-title">
+        <div class="intro__copy">
+          <p class="eyebrow" data-i18n="intro.eyebrow">Hoja de marca</p>
+          <h1 id="intro-title" data-i18n="intro.title">Una marca que crece como una semilla.</h1>
+          <p class="intro__lead" data-i18n="intro.lead">
+            El logo de la RI³ se dibuja con una sola regla de la naturaleza: cada punto gira 137,5° respecto al
+            anterior. Por eso puede dibujarlo el código, crecer punto a punto y leerse a 24 píxeles.
+          </p>
+          <nav class="toc" aria-label="En esta página" data-i18n-attr="aria-label:toc.label">
+            <a href="#logo" data-i18n="toc.logo">Logo</a>
+            <a href="#usos" data-i18n="toc.use">Tamaños y uso</a>
+            <a href="#paleta" data-i18n="toc.palette">Paleta</a>
+            <a href="#tipografia" data-i18n="toc.type">Tipografía</a>
+            <a href="#movimiento" data-i18n="toc.motion">Movimiento</a>
+            <a href="#archivos" data-i18n="toc.files">Archivos</a>
+          </nav>
+        </div>
+        <figure class="intro__figure">
+          <div class="grow" data-grow></div>
+          <figcaption>
+            <button type="button" class="button button--quiet button--small" data-replay>
+              <span aria-hidden="true">↻</span> <span data-i18n="intro.replay">Verlo crecer otra vez</span>
+            </button>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- ------------------------------------------------------------ logo -->
+      <section class="block container" id="logo" aria-labelledby="logo-title">
+        <header class="block__head">
+          <p class="block__num" aria-hidden="true">01</p>
+          <h2 id="logo-title" data-i18n="logo.title">El logo: tres candidatos, uno elegido</h2>
+          <p data-i18n="logo.lead">
+            Los tres salen de la geometría de lo vivo y los tres se dibujan con código. Se probaron a color, a una
+            tinta y a 24 píxeles.
+          </p>
+        </header>
+
+        <div class="candidates" data-candidates></div>
+
+        <div class="verdict">
+          <h3 data-i18n="logo.why.title">Por qué la cabeza de semillas</h3>
+          <p data-i18n="logo.why.text">
+            Es la única de las tres que es a la vez una red de muchos nodos y una sola figura: de lejos se lee como
+            un todo y de cerca como muchos puntos que comparten un mismo orden, que es lo que es la red. Sus tres
+            brazos dicen las tres I (Internacional, Interuniversitaria, Interinstitucional) sin escribirlas, y como
+            toda ella es una regla, puede crecer y animarse en canvas y en 3D sin perder la forma.
+          </p>
+        </div>
+
+        <h3 class="block__sub" data-i18n="logo.lockups">Las composiciones</h3>
+        <div class="lockups" data-lockups></div>
+      </section>
+
+      <!-- ------------------------------------------------------------ usos -->
+      <section class="block container" id="usos" aria-labelledby="use-title">
+        <header class="block__head">
+          <p class="block__num" aria-hidden="true">02</p>
+          <h2 id="use-title" data-i18n="use.title">Tamaños, aire y una tinta</h2>
+          <p data-i18n="use.lead">
+            A partir de 48 píxeles se usa la cabeza completa. Por debajo, la semilla: los tres brazos sobre un disco,
+            hecha para el favicon y los iconos.
+          </p>
+        </header>
+
+        <div class="sizes" data-sizes></div>
+
+        <div class="rules">
+          <figure class="clearspace">
+            <div class="clearspace__box" data-clearspace></div>
+            <figcaption data-i18n="use.clear">
+              Zona de respeto: alrededor del logo se deja libre un cuarto de la altura del símbolo (x). Nada entra en
+              esa zona: ni texto, ni otros logos, ni el borde de la página.
+            </figcaption>
+          </figure>
+          <div class="minimums">
+            <h3 data-i18n="use.min.title">Tamaños mínimos</h3>
+            <dl>
+              <div>
+                <dt data-i18n="use.min.h">Horizontal, con el nombre</dt>
+                <dd><strong>40 px</strong> <span data-i18n="use.min.tall">de alto</span> · 12 mm</dd>
+              </div>
+              <div>
+                <dt data-i18n="use.min.s">Vertical, con el nombre</dt>
+                <dd><strong>120 px</strong> <span data-i18n="use.min.tall">de alto</span> · 32 mm</dd>
+              </div>
+              <div>
+                <dt data-i18n="use.min.c">Compacto: semilla y RI³</dt>
+                <dd><strong>24 px</strong> <span data-i18n="use.min.tall">de alto</span> · 7 mm</dd>
+              </div>
+              <div>
+                <dt data-i18n="use.min.m">Símbolo completo</dt>
+                <dd><strong>48 px</strong> · 13 mm</dd>
+              </div>
+              <div>
+                <dt data-i18n="use.min.seed">Semilla</dt>
+                <dd><strong>16 px</strong> · 5 mm</dd>
+              </div>
+            </dl>
+            <ul class="donts">
+              <li data-i18n="use.dont1">Los tres brazos no cambian de color ni de orden: polen, musgo, agua.</li>
+              <li data-i18n="use.dont2">Sobre foto o sobre color, la versión a una tinta, en papel o en bosque.</li>
+              <li data-i18n="use.dont3">No se estira, no se gira y no se le añaden sombras ni contornos.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------------------------------------------------------- paleta -->
+      <section class="block container" id="paleta" aria-labelledby="palette-title">
+        <header class="block__head">
+          <p class="block__num" aria-hidden="true">03</p>
+          <h2 id="palette-title" data-i18n="palette.title">Paleta: tierra, papel y cuatro seres vivos</h2>
+          <p data-i18n="palette.lead">
+            Un verde de bosque y una tierra casi negra para leer, un papel cálido de fondo y cuatro acentos tomados
+            de lo vivo. Cada acento tiene cuatro pasos: tinta para texto, base para formas, luz para fondos oscuros
+            y un lavado para superficies. Toca un color para copiar su código.
+          </p>
+        </header>
+
+        <div class="swatches" data-swatches></div>
+        <p class="copied" role="status" aria-live="polite" data-copied></p>
+
+        <h3 class="block__sub" data-i18n="palette.pairs">Contraste de cada pareja de texto y fondo (WCAG 2.2)</h3>
+        <div class="pairs" data-pairs></div>
+        <p class="note" data-i18n="palette.note">
+          AA pide 4,5:1 para texto normal y 3:1 para texto grande y elementos de interfaz; AAA pide 7:1. Los tonos
+          «base» de los acentos son para formas y titulares grandes sobre claro, no para texto corrido: para eso
+          está la tinta.
+        </p>
+      </section>
+
+      <!-- ------------------------------------------------------ tipografía -->
+      <section class="block container" id="tipografia" aria-labelledby="type-title">
+        <header class="block__head">
+          <p class="block__num" aria-hidden="true">04</p>
+          <h2 id="type-title" data-i18n="type.title">Tipografía: que se lea, ante todo</h2>
+          <p data-i18n="type.lead">
+            Dos familias de licencia abierta, alojadas en el propio sitio. Una con carácter para los títulos y otra
+            diseñada para que ninguna letra se confunda con otra.
+          </p>
+        </header>
+
+        <div class="faces">
+          <article class="face">
+            <p class="face__role" data-i18n="type.display.role">Títulos</p>
+            <p class="face__sample face__sample--display" lang="es">Aprender de la naturaleza</p>
+            <h3>Bricolage Grotesque</h3>
+            <p data-i18n="type.display.text">
+              Una grotesca con trazos que se abren y se cierran como algo que ha crecido, no que se ha trazado con
+              regla. Variable: peso de 200 a 800 y tamaño óptico, así que el mismo archivo sirve para un titular
+              enorme y para una etiqueta.
+            </p>
+            <p class="face__glyphs face__glyphs--display" aria-hidden="true">Aa Bb Gg Rr 3 ñ ¿? &amp;</p>
+          </article>
+          <article class="face">
+            <p class="face__role" data-i18n="type.text.role">Texto</p>
+            <p class="face__sample face__sample--text" lang="es">¿Cómo lo haría la naturaleza?</p>
+            <h3>Atkinson Hyperlegible Next</h3>
+            <p data-i18n="type.text.text">
+              Creada por el Braille Institute para lectores con baja visión: cada letra se distingue de sus
+              parecidas. Lo que ayuda a quien ve poco ayuda a todos, también en un móvil al sol. Variable: peso de
+              200 a 800, redonda y cursiva.
+            </p>
+            <p class="face__glyphs face__glyphs--text" aria-hidden="true">Il1 O0o rn m 5S 8B qp db</p>
+          </article>
+        </div>
+
+        <h3 class="block__sub" data-i18n="type.scale">La escala</h3>
+        <div class="scale" data-scale></div>
+
+        <div class="reading">
+          <h3 data-i18n="type.reading">Texto corrido</h3>
+          <div class="reading__sample" lang="es">
+            <p class="reading__lead">
+              La biomímesis estudia las formas, los procesos y los ecosistemas de la naturaleza para resolver
+              problemas humanos de manera sostenible.
+            </p>
+            <p>
+              La RI³ reúne a universidades, institutos e investigadores de varios países que comparten una misma
+              pregunta: ¿cómo lo haría la naturaleza? Tras 3.800 millones de años de ensayo y error, los seres vivos
+              han encontrado maneras de construir sin residuos, de enfriar sin gastar energía y de cooperar en red.
+              <a href="#tipografia">Aprender de ellas</a> es una tarea científica y también cultural.
+            </p>
+            <p class="reading__meta" data-i18n="type.reading.meta">
+              Cuerpo de 17 a 19 px según la pantalla, interlínea 1,6 y líneas de unos 70 caracteres como máximo.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------ movimiento -->
+      <section class="block container" id="movimiento" aria-labelledby="motion-title">
+        <header class="block__head">
+          <p class="block__num" aria-hidden="true">05</p>
+          <h2 id="motion-title" data-i18n="motion.title">Movimiento: las cosas crecen, no saltan</h2>
+          <p data-i18n="motion.lead">
+            Todo entra frenando, como algo que llega y se posa. Lo que crece (el logo, una red) se pasa un poco y
+            vuelve, como un brote. Quien pide menos movimiento en su sistema ve la imagen final, quieta.
+          </p>
+        </header>
+        <div class="eases" data-eases></div>
+        <p>
+          <button type="button" class="button button--quiet button--small" data-run-eases>
+            <span aria-hidden="true">▶</span> <span data-i18n="motion.run">Probar las curvas</span>
+          </button>
+        </p>
+      </section>
+
+      <!-- -------------------------------------------------------- archivos -->
+      <section class="block container" id="archivos" aria-labelledby="files-title">
+        <header class="block__head">
+          <p class="block__num" aria-hidden="true">06</p>
+          <h2 id="files-title" data-i18n="files.title">Archivos y código</h2>
+          <p data-i18n="files.lead">
+            Los logos están en SVG, con las letras convertidas a trazos. Todo se genera desde el código de la marca:
+            si cambia la regla, cambian todos a la vez.
+          </p>
+        </header>
+        <ul class="files" role="list" data-files></ul>
+      </section>
+    </main>
+
+    <footer class="foot container">
+      <p class="foot__name">
+        <strong>RI³</strong> · <span lang="es">Red Internacional, Interuniversitaria e Interinstitucional de Estudios sobre Biomímesis</span>
+      </p>
+      <p class="foot__note"><a href="/" data-i18n="back">← Las tres versiones</a></p>
+    </footer>
+  </body>
+</html>

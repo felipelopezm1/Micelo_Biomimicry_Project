@@ -1,0 +1,219 @@
+/*
+ * The small interface shared by the chooser (/) and the brand sheet (/brand/):
+ * the top bar with the logo, the language switch and the theme button, the
+ * buttons and the footer. The three versions do not use this file.
+ */
+@import '../shared/brand/index.css';
+
+body {
+  background:
+    radial-gradient(64rem 40rem at 88% -12%, var(--wash-moss), transparent 62%),
+    radial-gradient(52rem 38rem at -14% 24%, var(--wash-pollen), transparent 60%),
+    var(--bg);
+  background-repeat: no-repeat;
+}
+
+/* ------------------------------------------------------------------ top bar */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-5);
+}
+.top__logo {
+  display: block;
+  flex: none;
+  color: var(--heading);
+  border-radius: var(--radius-sm);
+}
+.top__logo svg,
+.top__logo img {
+  display: block;
+  height: 2.75rem;
+  width: auto;
+}
+@media (min-width: 48rem) {
+  .top__logo svg,
+  .top__logo img {
+    height: 4rem;
+  }
+}
+.top__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.top__back {
+  display: none; /* on a phone the same link is in the footer */
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+@media (min-width: 44rem) {
+  .top__back {
+    display: inline;
+  }
+}
+
+.lang {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--bg-raised);
+}
+.lang__btn {
+  min-width: 2.75rem;
+  min-height: 2.375rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.lang__btn:hover {
+  background: var(--bg-sunk);
+}
+.lang__btn[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.theme {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--bg-raised);
+  color: var(--text);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-base) var(--ease-grow);
+}
+.theme:hover {
+  background: var(--bg-sunk);
+  transform: rotate(18deg);
+}
+.theme svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* the icon shows where the button leads: a moon in the light theme, a sun in the dark */
+.theme__sun {
+  display: none;
+}
+[data-theme='dark'] .theme__sun {
+  display: inline;
+}
+[data-theme='dark'] .theme__moon {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .theme__sun {
+    display: inline;
+  }
+  :root:not([data-theme='light']) .theme__moon {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ buttons */
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 3rem;
+  padding: 0.7em 1.35em;
+  border: 1.5px solid var(--brand);
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+  text-decoration: none;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+.button:hover {
+  color: var(--on-brand);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+.button:active {
+  transform: translateY(0);
+  transition-duration: var(--dur-instant);
+}
+.button--quiet {
+  border-color: var(--line-strong);
+  background: transparent;
+  color: var(--heading);
+}
+.button--quiet:hover {
+  color: var(--heading);
+  background: var(--bg-raised);
+}
+.button--on-brand {
+  border-color: var(--pollen-glow);
+  background: var(--pollen-glow);
+  color: var(--soil);
+}
+.button--on-brand:hover {
+  color: var(--soil);
+}
+
+/* the three dots of the three arms, a small signature before a label */
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: none;
+  color: var(--ink-moss);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.02em;
+}
+.eyebrow::before {
+  content: '';
+  flex: none;
+  width: 2.3rem;
+  height: 0.6rem;
+  background:
+    radial-gradient(circle at 0.3rem 50%, var(--accent-pollen) 0.28rem, transparent 0.3rem),
+    radial-gradient(circle at 1.15rem 50%, var(--accent-moss) 0.28rem, transparent 0.3rem),
+    radial-gradient(circle at 2rem 50%, var(--accent-teal) 0.28rem, transparent 0.3rem);
+}
+
+/* ------------------------------------------------------------------- footer */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+  margin-top: var(--section);
+  padding-block: var(--space-6);
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.foot p {
+  max-width: none;
+}
+.foot strong {
+  color: var(--heading);
+  font-family: var(--font-display);
+}

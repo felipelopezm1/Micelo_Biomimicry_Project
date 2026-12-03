@@ -1,0 +1,15 @@
+/*
+ * RI³ · fonts, self-hosted through @fontsource (no request leaves the site).
+ *
+ * Display: Bricolage Grotesque (variable: weight 200 to 800, optical size 12 to 96).
+ *          SIL Open Font License. font-family: 'Bricolage Grotesque Variable'.
+ * Text:    Atkinson Hyperlegible Next (variable: weight 200 to 800, roman and italic).
+ *          SIL Open Font License. font-family: 'Atkinson Hyperlegible Next Variable'.
+ *
+ * Use them through the tokens --font-display and --font-text (tokens.css).
+ * Only the subsets a page needs are downloaded (unicode-range); Spanish and
+ * English need the latin file alone.
+ */
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght-italic.css';
