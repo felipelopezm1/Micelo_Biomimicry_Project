@@ -87,10 +87,12 @@ const logoList = (title, list) =>
 /* ----------------------------------------------------------------- routes */
 
 /**
- * Build a panel.
+ * Build a panel. `nav.go(hash, {push})` lets a panel change its own address
+ * (a category, a group) without being built again.
  * @returns {{title: string, kicker?: string, html: string, home: string, wire?: (root: HTMLElement) => void} | null}
  */
-export function buildPanel(route, c, s, lang) {
+export function buildPanel(route, c, s, lang, nav = {}) {
+  const go = (hash, opts) => nav.go?.(hash, opts);
   const ui = c.ui;
 
   /* ---- founders */
@@ -163,7 +165,16 @@ export function buildPanel(route, c, s, lang) {
         };
         form.addEventListener('input', reset);
         form.addEventListener('submit', (e) => e.preventDefault());
-        form.addEventListener('reset', () => window.setTimeout(reset));
+        // the group is part of the address (#panel-miembros/honorary): kept in step with the list
+        form.g.addEventListener('change', () => go(form.g.value ? `panel-miembros/${form.g.value}` : 'panel-miembros', { push: false }));
+        form.addEventListener('reset', () =>
+          window.setTimeout(() => {
+            // "Clear" means every group, even when the panel came from a group's address
+            form.g.value = '';
+            go('panel-miembros', { push: false });
+            reset();
+          }),
+        );
         more.addEventListener('click', () => {
           const before = listEl.children.length;
           shown += PAGE;
@@ -276,9 +287,12 @@ export function buildPanel(route, c, s, lang) {
         form.addEventListener('submit', (e) => e.preventDefault());
         root.querySelectorAll('[data-cat]').forEach((b) =>
           b.addEventListener('click', () => {
+            if (cat === b.dataset.cat) return;
             cat = b.dataset.cat;
             root.querySelectorAll('[data-cat]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
             draw();
+            // each category has its address; Back steps back through them
+            go(cat ? `panel-publicaciones/${cat}` : 'panel-publicaciones');
           }),
         );
         draw();

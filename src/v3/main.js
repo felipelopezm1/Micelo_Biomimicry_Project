@@ -73,20 +73,78 @@ function initialMode() {
   return ['bosque', 'default'];
 }
 
-/** Where the reader is, so a change of layout does not lose the place. */
+/**
+ * Where the reader is, so a change of layout (mode, language, width) or a
+ * return from another page does not lose the place: the chapter at the
+ * reading line and how far into it, as a share of its height, read from the
+ * layout now (not from the last frame).
+ */
 function place() {
   const sections = $$('.chapter');
-  const sec = sections[state.chapter];
-  if (!sec) return null;
-  const r = sec.getBoundingClientRect();
-  return { index: state.chapter, frac: clamp((window.innerHeight * 0.4 - r.top) / Math.max(1, r.height)) };
+  if (!sections.length) return null;
+  if (window.scrollY <= 1) return { index: 0, frac: 0, top: true };
+  const line = window.innerHeight * 0.4;
+  let index = 0;
+  sections.forEach((sec, i) => {
+    if (sec.getBoundingClientRect().top <= line) index = i;
+  });
+  const r = sections[index].getBoundingClientRect();
+  return { index, frac: clamp((line - r.top) / Math.max(1, r.height)) };
 }
 function restore(p) {
   if (!p) return;
+  if (p.top) {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
   const sec = $$('.chapter')[p.index];
   if (!sec) return;
   const top = sec.getBoundingClientRect().top + window.scrollY + p.frac * sec.offsetHeight - window.innerHeight * 0.4;
   window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+}
+
+/* The place kept across pages: in this history entry, and in the tab's storage as a spare. */
+const PLACE_KEY = 'ri3:v3:place';
+const entryKey = () => window.location.pathname + window.location.search + window.location.hash;
+function savePlace() {
+  if (!site.ready) return;
+  const p = place();
+  if (!p) return;
+  try {
+    window.history.replaceState({ ...(window.history.state || {}), v3place: p }, '');
+  } catch {
+    /* not kept in the history */
+  }
+  try {
+    window.sessionStorage.setItem(PLACE_KEY, JSON.stringify({ at: entryKey(), p }));
+  } catch {
+    /* not kept in the tab */
+  }
+}
+/** The place to come back to: only when the reader comes back (Back, Forward, reload), never on a fresh visit. */
+function savedPlace() {
+  const kept = window.history.state && window.history.state.v3place;
+  if (kept && typeof kept.index === 'number') return kept;
+  const nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  if (!nav || (nav.type !== 'back_forward' && nav.type !== 'reload')) return null;
+  try {
+    const spare = JSON.parse(window.sessionStorage.getItem(PLACE_KEY) || 'null');
+    if (spare && spare.at === entryKey() && spare.p && typeof spare.p.index === 'number') return spare.p;
+  } catch {
+    /* nothing kept */
+  }
+  return null;
+}
+/** Put the reader back, and again once the fonts and pictures have settled, unless they have moved by then. */
+function comeBack(p) {
+  restore(p);
+  let moved = false;
+  const stop = () => (moved = true);
+  for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) window.addEventListener(type, stop, { once: true, passive: true });
+  const again = () => !moved && !state.panel && restore(p);
+  document.fonts?.ready.then(again);
+  if (document.readyState === 'complete') window.setTimeout(again, 300);
+  else window.addEventListener('load', again, { once: true });
 }
 
 function applyMode(asked, { remember = false, announce = false, reason = '' } = {}) {
@@ -158,13 +216,31 @@ function dressChapters() {
 /* ----------------------------------------------------------------- chrome */
 
 let statusTimer = 0;
-function status(text, hold = 0) {
+let statusLock = 0;
+let statusNext = null;
+/**
+ * One line in the top bar. An `important` note (an address not found) holds
+ * for its time; what the scene says meanwhile waits and is shown after.
+ */
+function status(text, hold = 0, { important = false } = {}) {
   const el = $('[data-scene-status]');
   if (!el) return;
+  const now = Date.now();
+  if (!important && now < statusLock) {
+    statusNext = [text, hold];
+    return;
+  }
   window.clearTimeout(statusTimer);
+  statusLock = important && text ? now + hold : 0;
   el.textContent = text || '';
   el.classList.toggle('is-on', Boolean(text));
-  if (text && hold) statusTimer = window.setTimeout(() => status(''), hold);
+  if (text && hold)
+    statusTimer = window.setTimeout(() => {
+      statusLock = 0;
+      const next = statusNext;
+      statusNext = null;
+      status(...(next || ['']));
+    }, hold);
 }
 
 function syncChrome() {
@@ -177,7 +253,6 @@ function syncChrome() {
   const theme = forest ? ch.theme : 'light';
   topbar.dataset.theme = theme;
   $('[data-rail]').dataset.theme = theme;
-  $('[data-dock]').dataset.theme = theme;
   const logo = $('[data-logo]');
   const tone = theme === 'dark' ? 'reversed' : 'color';
   if (logo.dataset.tone !== tone + lang) {
@@ -193,9 +268,10 @@ function syncChrome() {
   toggle.setAttribute('aria-pressed', String(!forest));
   $('[data-mode-label]').textContent = s.readingMode;
   toggle.title = forest ? s.skipWalkHint : s.enterForest;
-  const skip = $('[data-skip]');
-  skip.textContent = forest ? s.skipWalk : s.enterForest;
-  skip.title = forest ? s.skipWalkHint : '';
+  for (const skip of $$('[data-skip]')) {
+    $('[data-skip-label]', skip).textContent = forest ? s.skipWalk : s.enterForest;
+    skip.title = forest ? s.skipWalkHint : '';
+  }
   for (const b of $$('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
   $('[data-lang-group]').setAttribute('aria-label', content.ui.language);
   $('[data-contact-link]').textContent = content.ui.contact;
@@ -296,6 +372,7 @@ function buildStops() {
   state.max = max;
   state.sections = sections;
   state.tops = sections.map((sec) => sec.offsetTop);
+  state.heights = sections.map((sec) => sec.offsetHeight);
   onScroll();
 }
 
@@ -320,9 +397,22 @@ function pathAt(y) {
  */
 let lastPlace = null;
 let lastWidth = window.innerWidth;
+/**
+ * Noted at once in the scroll event (not on the next frame), from the layout
+ * cached by buildStops: a rotation that comes right after a quick scroll
+ * must find the place where the scroll left it.
+ */
 function notePlace() {
-  const sec = state.sections && state.sections[state.chapter];
-  if (sec) lastPlace = { sec, frac: (window.scrollY - sec.offsetTop) / Math.max(1, sec.offsetHeight) };
+  const tops = state.tops;
+  if (!tops || !tops.length) return;
+  const y = window.scrollY;
+  const mark = y + window.innerHeight * 0.45;
+  let i = 0;
+  tops.forEach((top, k) => {
+    if (top <= mark) i = k;
+  });
+  const sec = state.sections[i];
+  if (sec) lastPlace = { sec, frac: (y - tops[i]) / Math.max(1, state.heights[i]) };
 }
 function onResize() {
   const width = window.innerWidth;
@@ -340,6 +430,7 @@ function onResize() {
 
 let scrollQueued = false;
 function onScroll() {
+  notePlace();
   if (scrollQueued) return;
   scrollQueued = true;
   requestAnimationFrame(() => {
@@ -362,7 +453,6 @@ function onScroll() {
       root.dataset.chapter = CHAPTERS[index].id;
       if (state.s) syncChrome();
     }
-    notePlace();
   });
 }
 
@@ -378,7 +468,7 @@ function buildHotspots() {
     const list = $(`[data-hotspots="${chapter}"]`);
     if (!list) return;
     const li = document.createElement('li');
-    li.innerHTML = `<a class="hotspot${cls ? ` ${cls}` : ''}${show ? ' hotspot--named' : ''}${panel ? ' js-panel' : ''}" href="#${esc(href)}" data-key="${esc(key)}" hidden>
+    li.innerHTML = `<a class="hotspot${cls ? ` ${cls}` : ''}${show ? ' hotspot--named' : ''}${panel ? ' js-panel' : ''}" href="#${esc(href)}" data-key="${esc(key)}" tabindex="-1" aria-hidden="true" hidden>
       <span class="hotspot__ring" aria-hidden="true"></span>
       <span class="hotspot__label"><strong>${esc(label)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}</span></a>`;
     list.append(li);
@@ -543,9 +633,25 @@ let returnTo = null;
 let returnY = 0;
 let settle = null;
 
+/**
+ * A panel changes its own address (a filter of the publications, a group of
+ * the members): `push` makes a step that Back undoes, otherwise the address
+ * is only corrected. The panel stays as it is; nothing is rebuilt.
+ */
+function panelStep(hash, { push = true } = {}) {
+  const href = `#${hash}`;
+  if (href === window.location.hash) return;
+  const h = window.history.state || {};
+  if (push) window.history.pushState({ v3panel: (h.v3panel || 0) + 1, v3cold: Boolean(h.v3cold) }, '', href);
+  else window.history.replaceState(h, '', href);
+  const r = parseHash(href);
+  if (state.panel && r) state.panel.route = r;
+  site.panel = hash;
+}
+
 function openPanel(route, { fromLoad = false } = {}) {
   const { content: c, s, lang } = state;
-  const built = buildPanel(route, c, s, lang);
+  const built = buildPanel(route, c, s, lang, { go: panelStep });
   if (!built) return false;
   const already = panelEl.open;
   if (!already) {
@@ -554,6 +660,10 @@ function openPanel(route, { fromLoad = false } = {}) {
     if (fromLoad) document.getElementById(built.home)?.scrollIntoView({ behavior: 'instant', block: 'start' });
     // the page behind keeps its place: nothing scrolls under a panel
     returnY = window.scrollY;
+    // the page's scrollbar goes while the panel is open, so the panel covers the whole width;
+    // its width is given back as padding, so nothing behind moves
+    // (measured from the laid-out width: with a reserved but hidden gutter clientWidth does not show it)
+    root.style.setProperty('--sbw', `${Math.max(0, window.innerWidth - root.getBoundingClientRect().width)}px`);
     root.classList.add('has-panel');
   }
   state.panel = { route, home: built.home };
@@ -602,8 +712,27 @@ function closePanel({ keepHash = false } = {}) {
 
 function route({ fromLoad = false } = {}) {
   const r = parseHash(window.location.hash);
-  if (r && openPanel(r, { fromLoad })) return;
+  if (r && openPanel(r, { fromLoad })) return true;
   if (state.panel) closePanel({ keepHash: true });
+  if (!fromLoad && unknownAddress()) {
+    clearHash();
+    status(state.s.notFoundHere, 6000, { important: true });
+  }
+  return false;
+}
+
+/** The address names nothing on this page: no panel, no element. */
+function unknownAddress() {
+  let id = '';
+  try {
+    id = decodeURIComponent(window.location.hash.slice(1));
+  } catch {
+    return true;
+  }
+  return Boolean(id) && !document.getElementById(id);
+}
+function clearHash() {
+  window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
 }
 
 /* ------------------------------------------------------------------ start */
@@ -617,30 +746,39 @@ function bindOnce() {
     const s = settle;
     settle = null;
     if (!s || state.panel) return;
-    requestAnimationFrame(() => {
+    // right after the browser has moved to the old address (a task, not a frame: a busy scene can
+    // hold frames back for a second), and once more on the next frame
+    const put = () => {
       if (state.panel) return;
       if (Math.abs(window.scrollY - s.y) > 1) window.scrollTo({ top: s.y, behavior: 'instant' });
       if (s.el && document.contains(s.el) && document.activeElement !== s.el) s.el.focus({ preventScroll: true });
-    });
+    };
+    window.setTimeout(put, 0);
+    requestAnimationFrame(put);
   });
 
   for (const b of $$('[data-lang]')) b.addEventListener('click', () => setLang(b.dataset.lang));
   onLangChange(async (lang) => {
     const before = place();
+    const typed = fieldValues($('[data-main]'));
+    const panelTyped = state.panel ? fieldValues($('[data-panel-body]')) : null;
     state.lang = lang;
     state.content = await loadContent(lang);
     state.s = S(lang);
     render();
+    putFieldValues($('[data-main]'), typed);
     restore(before);
     if (state.panel) {
       returnY = window.scrollY; // the page behind is another length now
-      openPanel(state.panel.route);
+      openPanel(parseHash(window.location.hash) || state.panel.route);
+      putFieldValues($('[data-panel-body]'), panelTyped, { redraw: true });
     }
   });
 
   const flip = () => applyMode(state.mode === 'bosque' ? 'lectura' : 'bosque', { remember: true, announce: true });
   $('[data-mode-toggle]').addEventListener('click', flip);
-  $('[data-skip]').addEventListener('click', flip);
+  // the intro's own switch is drawn again with the page: listened to from the document
+  document.addEventListener('click', (e) => e.target.closest?.('[data-skip]') && flip());
 
   const rail = $('[data-rail]');
   const railToggle = $('[data-rail-toggle]');
@@ -650,6 +788,8 @@ function bindOnce() {
   };
   railToggle.addEventListener('click', () => {
     const open = !rail.classList.contains('is-open');
+    // the list drops down under the bar, however tall the bar is now (a status line makes it taller)
+    rail.style.setProperty('--rail-top', `${Math.round($('[data-topbar]').getBoundingClientRect().bottom + 8)}px`);
     rail.classList.toggle('is-open', open);
     railToggle.setAttribute('aria-expanded', String(open));
   });
@@ -660,7 +800,7 @@ function bindOnce() {
       railToggle.focus();
     }
   });
-  document.addEventListener('click', (e) => !e.target.closest('[data-rail]') && closeRail());
+  document.addEventListener('click', (e) => !e.target.closest('[data-rail], [data-rail-toggle]') && closeRail());
 
   // the panel: its close button, the backdrop, Escape, and its "back to the chapter" button
   $('[data-panel-close]').addEventListener('click', () => closePanel());
@@ -688,7 +828,43 @@ function bindOnce() {
 
   bindHighlights();
   onReducedMotionChange((reduced) => state.scene?.setReducedMotion(reduced));
-  document.addEventListener('visibilitychange', () => state.scene?.setHidden(document.hidden));
+  document.addEventListener('visibilitychange', () => {
+    state.scene?.setHidden(document.hidden);
+    if (document.hidden) savePlace();
+  });
+  window.addEventListener('pagehide', savePlace);
+  // some phones announce a rotation before they lay the page out again: the place is noted while it is still true
+  const beforeTurn = () => window.innerWidth === lastWidth && notePlace();
+  window.addEventListener('orientationchange', beforeTurn);
+  window.screen?.orientation?.addEventListener?.('change', beforeTurn);
+
+  // the hotspots the scene hides are hidden from assistive technology too
+  new MutationObserver((list) => {
+    for (const m of list) if (m.target.classList?.contains('hotspot')) m.target.setAttribute('aria-hidden', String(m.target.hidden));
+  }).observe($('[data-main]'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+}
+
+/** What the reader has typed in the forms under `el`, by field id. */
+function fieldValues(el) {
+  const out = {};
+  if (!el) return out;
+  for (const f of el.querySelectorAll('input, select, textarea')) {
+    if (!f.id || ['submit', 'button', 'reset', 'hidden', 'file'].includes(f.type)) continue;
+    out[f.id] = f.type === 'checkbox' || f.type === 'radio' ? f.checked : f.value;
+  }
+  return out;
+}
+function putFieldValues(el, values, { redraw = false } = {}) {
+  if (!el || !values) return;
+  const forms = new Set();
+  for (const [id, v] of Object.entries(values)) {
+    const f = el.querySelector(`#${CSS.escape(id)}`);
+    if (!f) continue;
+    if (f.type === 'checkbox' || f.type === 'radio') f.checked = Boolean(v);
+    else if (f.tagName !== 'SELECT' || [...f.options].some((o) => o.value === v)) f.value = v;
+    if (f.form) forms.add(f.form);
+  }
+  if (redraw) for (const form of forms) form.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 async function start() {
@@ -704,10 +880,20 @@ async function start() {
   bindOnce();
   site.ready = true;
   root.dataset.ready = 'true';
+  const back = savedPlace();
   const hadPanel = Boolean(parseHash(window.location.hash));
   if (hadPanel) window.history.replaceState({ v3panel: 0, v3cold: true }, '');
-  route({ fromLoad: true });
-  if (!hadPanel && window.location.hash.length > 1) {
+  const opened = route({ fromLoad: true });
+  const lost = !opened && unknownAddress();
+  if (lost) {
+    // an address that names nothing: say so, and start at the beginning without it
+    clearHash();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    status(state.s.notFoundStart, 6000, { important: true });
+  } else if (!opened && back) {
+    // back from another page (or a reload): the reader's place, even where the address names a chapter
+    comeBack(back);
+  } else if (!opened && window.location.hash.length > 1) {
     document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView({ behavior: 'instant', block: 'start' });
   }
   if (mode === 'lectura') {

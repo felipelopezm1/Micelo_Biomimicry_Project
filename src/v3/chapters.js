@@ -44,6 +44,7 @@ function chAmanecer(c, s, lang) {
       <h1 class="hero-title" id="amanecer-title">${esc(hero.title)}</h1>
       <p class="lede">${esc(hero.lede)}</p>
       <p class="cta-row">${ctas}</p>
+      <p class="hero-mode"><button type="button" class="hero-mode__btn" data-skip><span class="mode-toggle__icon" aria-hidden="true"></span><span data-skip-label>${esc(s.skipWalk)}</span></button></p>
       <p class="scroll-hint" data-forest-only><span class="scroll-hint__mark" aria-hidden="true"></span>${esc(s.scrollHint)}</p>`,
       { cls: 'plate--hero' },
     ) +

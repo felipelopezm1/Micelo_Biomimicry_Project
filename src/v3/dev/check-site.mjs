@@ -494,14 +494,15 @@ if (want('keys')) {
     const back = await page.evaluate(() => ({ open: document.querySelector('dialog[data-panel]').open, focus: document.activeElement.getAttribute('href') }));
     check(`keys ${mode} ${size}: a panel opens with Enter, takes the focus and keeps it, closes with Escape, and gives the focus back`, onTitle && inside && !back.open && back.focus === '#panel-glosario', JSON.stringify({ onTitle, inside, ...back }));
     if (size === 'phone') {
-      // the chapter list and the toggles are within the thumb's reach, and big enough
-      const reach = await page.evaluate(() => ['[data-rail-toggle]', '[data-skip]', '[data-mode-toggle]', '[data-lang="en"]'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { s, w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top), bottom: Math.round(window.innerHeight - r.bottom), inside: r.left >= 0 && r.right <= window.innerWidth }; }));
-      check(`keys ${mode} phone: chapter navigation and the mode switch sit at the bottom edge, 44px tall, inside the screen`, reach.slice(0, 2).every((r) => r.h >= 44 && r.bottom <= 24 && r.inside) && reach.every((r) => r.h >= 44 && r.inside), JSON.stringify(reach));
+      // the chapter list and the toggles are in the top bar (nothing floats over the text at the bottom), on one line, big enough
+      const reach = await page.evaluate(() => ['[data-rail-toggle]', '[data-mode-toggle]', '[data-lang="en"]'].map((s) => { const el = document.querySelector(s); const r = el.getBoundingClientRect(); return { s, w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top), inBar: Boolean(el.closest('.topbar')), inside: r.left >= 0 && r.right <= window.innerWidth }; }));
+      const bottomFloats = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((el) => getComputedStyle(el).position === 'fixed' && el.getBoundingClientRect().height > 0 && el.getBoundingClientRect().bottom > window.innerHeight - 80 && el.getBoundingClientRect().height < window.innerHeight / 2).map((el) => el.className));
+      check(`keys ${mode} phone: chapter navigation and the mode switch sit in the top bar, on one line, 44px tall, inside the screen; nothing floats at the bottom`, reach.every((r) => r.h >= 44 && r.inside && r.inBar && Math.abs(r.top - reach[0].top) <= 2) && !bottomFloats.length, JSON.stringify({ reach, bottomFloats }));
       await page.locator('[data-rail-toggle]').click();
-      const list = await page.evaluate(() => { const l = document.querySelector('[data-rail-list]'); const r = l.getBoundingClientRect(); return { shown: getComputedStyle(l).display !== 'none', items: l.querySelectorAll('a').length, inside: r.left >= 0 && r.right <= window.innerWidth && r.top >= 0, expanded: document.querySelector('[data-rail-toggle]').getAttribute('aria-expanded') }; });
+      const list = await page.evaluate(() => { const l = document.querySelector('[data-rail-list]'); const r = l.getBoundingClientRect(); return { shown: l.checkVisibility(), items: l.querySelectorAll('a').length, inside: r.left >= 0 && r.right <= window.innerWidth && r.top >= 0, expanded: document.querySelector('[data-rail-toggle]').getAttribute('aria-expanded') }; });
       await page.locator('[data-rail-list] a[href="#encuentros"]').click();
       await page.waitForTimeout(1500);
-      const went = await page.evaluate(() => ({ chapter: window.__site.chapter, closed: getComputedStyle(document.querySelector('[data-rail-list]')).display === 'none', hash: window.location.hash }));
+      const went = await page.evaluate(() => ({ chapter: window.__site.chapter, closed: !document.querySelector('[data-rail-list]').checkVisibility(), hash: window.location.hash }));
       check(`keys ${mode} phone: the chapter list opens, holds the ten chapters, and takes the reader there`, list.shown && list.items === 10 && list.inside && list.expanded === 'true' && went.chapter === 'encuentros' && went.closed && went.hash === '#encuentros', JSON.stringify({ ...list, ...went }));
     }
     await ctx.close();

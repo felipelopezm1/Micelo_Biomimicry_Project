@@ -45,6 +45,9 @@
     <header class="topbar" data-topbar>
       <a class="topbar__logo" href="#amanecer" data-logo aria-label="RI³ · Red Internacional de Biomímesis"></a>
       <p class="topbar__chapter" aria-live="off"><span class="topbar__num" data-chapter-num>01</span><span data-chapter-name>Amanecer</span></p>
+      <button type="button" class="rail__toggle" data-rail-toggle aria-expanded="false" aria-controls="rail-list">
+        <span class="visually-hidden" data-rail-hint>Abrir la lista de capítulos: </span><span class="rail__count" data-rail-count>01 / 10</span><span class="rail__current" data-rail-current>Amanecer</span><span class="rail__caret" aria-hidden="true"></span>
+      </button>
       <div class="topbar__tools">
         <div class="lang" role="group" data-lang-group aria-label="Idioma">
           <button type="button" data-lang="es" lang="es" aria-pressed="true"><span aria-hidden="true">ES</span><span class="visually-hidden">Español</span></button>
@@ -52,16 +55,15 @@
           <button type="button" data-lang="en" lang="en" aria-pressed="false"><span aria-hidden="true">EN</span><span class="visually-hidden">English</span></button>
         </div>
         <button type="button" class="mode-toggle" data-mode-toggle aria-pressed="false">
-          <span class="mode-toggle__icon" aria-hidden="true"></span><span data-mode-label>Modo lectura</span>
+          <span class="mode-toggle__icon" aria-hidden="true"></span><span class="mode-toggle__label" data-mode-label>Modo lectura</span>
         </button>
         <a class="topbar__contact" href="#contacto" data-contact-link>Contacto</a>
       </div>
+      <!-- what the forest is doing (loading, ready, slow, unavailable): a line inside the bar, never over the text -->
+      <p class="topbar__status" role="status" aria-live="polite" data-scene-status></p>
     </header>
 
     <nav class="rail" data-rail aria-label="Capítulos del recorrido">
-      <button type="button" class="rail__toggle" data-rail-toggle aria-expanded="false" aria-controls="rail-list">
-        <span class="visually-hidden" data-rail-hint>Abrir la lista de capítulos: </span><span class="rail__count" data-rail-count>01 / 10</span><span class="rail__current" data-rail-current>Amanecer</span>
-      </button>
       <ol class="rail__list" id="rail-list" role="list" data-rail-list></ol>
     </nav>
 
@@ -84,11 +86,6 @@
         <p class="noscript">Este sitio necesita JavaScript para mostrar su contenido. Puedes escribirnos a coordinacion@redinternacionalbiomimesis.org.</p>
       </noscript>
     </main>
-
-    <div class="dock" data-dock>
-      <p class="dock__status" role="status" aria-live="polite" data-scene-status></p>
-      <button type="button" class="dock__skip" data-skip>Omitir el paseo</button>
-    </div>
 
     <dialog class="panel" data-panel aria-labelledby="panel-title">
       <div class="panel__bar">
