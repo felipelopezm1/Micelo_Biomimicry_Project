@@ -1,0 +1,10 @@
+/*
+ * RI³ · v1 «Claro»: light, editorial, paginated. One stylesheet for every
+ * page of the version. Colours, type, space and motion come from the brand
+ * tokens only (src/shared/brand/tokens.css): there is no raw colour here.
+ */
+@import '../shared/brand/index.css';
+@import './styles/base.css';
+@import './styles/shell.css';
+@import './styles/components.css';
+@import './styles/pages.css';
