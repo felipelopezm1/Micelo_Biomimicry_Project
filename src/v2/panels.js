@@ -308,7 +308,7 @@ function eventPanel(ctx) {
       <section class="evp__sec" aria-labelledby="evp-programa">
         <h3 class="evp__h" id="evp-programa">${esc(t.timetable)}</h3>
         <p class="fine">${esc(t.remade)}</p>
-        <div class="tt__wrap" tabindex="0" role="region" aria-labelledby="evp-programa">
+        <div class="tt__wrap" tabindex="0" role="region" aria-label="${esc(t.timetableCaption)}">
           <table class="tt">
             <caption class="visually-hidden">${esc(t.timetableCaption)}</caption>
             <thead><tr><th scope="col">${esc(t.colTime)}</th><th scope="col">${esc(t.colSession)}</th><th scope="col">${esc(t.colWho)}</th></tr></thead>
@@ -382,8 +382,9 @@ function build(route, ctx) {
  * @param {HTMLDialogElement} options.dialog
  * @param {() => object} options.getCtx the current content, strings and language
  * @param {() => string} options.chapterHash the address to go back to when a panel closes
+ * @param {(open: boolean) => void} [options.onToggle] told when a panel opens and when it closes
  */
-export function createPanels({ dialog, getCtx, chapterHash }) {
+export function createPanels({ dialog, getCtx, chapterHash, onToggle }) {
   const body = dialog.querySelector('[data-panel-body]');
   const closeBtn = dialog.querySelector('[data-panel-close]');
   let current = null;
@@ -401,7 +402,10 @@ export function createPanels({ dialog, getCtx, chapterHash }) {
     body.innerHTML = view.html;
     view.bind?.(body);
     body.scrollTop = 0;
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      dialog.showModal();
+      onToggle?.(true);
+    }
     dialog.scrollTop = 0;
     // the title takes the focus, so a screen reader starts at the top of the panel
     body.querySelector('#panel-title')?.focus({ preventScroll: true });
@@ -410,10 +414,13 @@ export function createPanels({ dialog, getCtx, chapterHash }) {
 
   function open(route, { push = true } = {}) {
     const wasOpen = dialog.open;
+    const y = window.scrollY;
     if (!show(route)) return false;
     if (push) {
       if (wasOpen && pushed) history.replaceState({ panel: true }, '', `#${route}`);
       else {
+        // the entry being left remembers where the reader was, so Back returns them exactly there
+        history.replaceState({ ...(history.state || {}), y }, '');
         history.pushState({ panel: true }, '', `#${route}`);
         pushed = true;
       }
@@ -437,6 +444,7 @@ export function createPanels({ dialog, getCtx, chapterHash }) {
     }
   }
 
+  dialog.addEventListener('close', () => onToggle?.(false));
   dialog.addEventListener('cancel', (event) => {
     event.preventDefault();
     close();

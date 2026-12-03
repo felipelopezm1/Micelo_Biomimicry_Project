@@ -329,9 +329,13 @@ document.addEventListener('click', async (event) => {
   const button = event.target.closest('[data-copy]');
   if (!button) return;
   const ok = await copyText(button.dataset.copy);
-  if (!ok) return;
-  button.classList.add('is-copied');
   const lang = document.documentElement.lang === 'en' ? 'en' : 'es';
+  if (!ok) {
+    // no clipboard here (an old phone, a page not served over https): say so, with the code to type
+    copied.textContent = `${strings[lang]['pal.copyFail']} ${button.dataset.copy}`;
+    return;
+  }
+  button.classList.add('is-copied');
   copied.textContent = `${strings[lang]['pal.copied']} ${button.dataset.copy}`;
   window.setTimeout(() => button.classList.remove('is-copied'), 1400);
 });

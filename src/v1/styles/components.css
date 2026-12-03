@@ -864,6 +864,52 @@ details.more > :not(summary) {
 .table tbody th {
   font-weight: var(--weight-semibold);
 }
+/* on a phone a table that stacks: each row a block, each cell under its
+   column's name (data-th), instead of a strip to drag sideways. The roles in
+   the markup keep it a table for assistive technology. */
+@media (max-width: 36rem) {
+  .table--stack {
+    min-width: 0;
+  }
+  .table--stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .table--stack,
+  .table--stack tbody,
+  .table--stack tr,
+  .table--stack th,
+  .table--stack td {
+    display: block;
+  }
+  .table--stack tr {
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .table--stack tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .table--stack tbody th,
+  .table--stack td {
+    padding: 0.1rem 0;
+    border: 0;
+  }
+  .table--stack td {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .table--stack td::before {
+    content: attr(data-th);
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    line-height: 1.9;
+  }
+}
 
 .legend {
   display: flex;
@@ -1045,6 +1091,7 @@ a.logo-plate:hover {
 /* a strip of logos that drifts; it stops on hover, on focus, when the reader
    pauses the motion, and it never moves under reduced motion */
 .marquee {
+  position: relative; /* holds the hidden "external link" labels of its links: without it they lie outside the clip, a whole strip to the right */
   display: flex;
   gap: var(--space-3);
   margin-top: var(--space-6);

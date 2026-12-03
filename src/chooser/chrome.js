@@ -7,6 +7,7 @@
 import { getLang, setLang, onLangChange } from '../shared/i18n.js';
 import { getTheme, toggleTheme, onThemeChange } from '../shared/theme.js';
 import { logoSVG, descriptor } from '../shared/brand/logo.js';
+import { palette } from '../shared/brand/mark.js';
 
 const common = {
   es: {
@@ -50,19 +51,30 @@ export function initChrome(strings, options = {}) {
     }
     const toggle = document.querySelector('[data-theme-toggle]');
     if (toggle) toggle.setAttribute('aria-label', t(theme === 'dark' ? 'theme.toLight' : 'theme.toDark'));
-    const logo = document.querySelector('[data-logo]');
-    if (logo) {
-      logo.setAttribute('aria-label', `RI³ · ${descriptor[lang]}`);
-      logo.innerHTML = logoSVG({
-        layout: wide.matches ? 'horizontal' : 'compact',
-        mark: wide.matches ? 'full' : 'seed', // under 48 px tall the seed reads better
-        lang,
-        tone: theme === 'dark' ? 'reversed' : 'color',
-        height: null,
-        title: null,
-      });
-    }
+    // the browser's own bar (a phone's address bar) takes the ground of the theme
+    // in use, also when the reader chose the opposite of the system's
+    const ground = theme === 'dark' ? palette.night : palette.paper;
+    for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.setAttribute('content', ground);
+    renderLogo();
     options.onChange?.({ lang, theme, t });
+  }
+
+  // The logo in the top bar. It is the only thing that depends on the width of
+  // the window, so a phone turned on its side redraws the logo alone and the
+  // page keeps its state (a mark that has grown, curves that have run).
+  function renderLogo() {
+    const logo = document.querySelector('[data-logo]');
+    if (!logo) return;
+    const lang = getLang();
+    logo.setAttribute('aria-label', `RI³ · ${descriptor[lang]}`);
+    logo.innerHTML = logoSVG({
+      layout: wide.matches ? 'horizontal' : 'compact',
+      mark: wide.matches ? 'full' : 'seed', // under 48 px tall the seed reads better
+      lang,
+      tone: getTheme() === 'dark' ? 'reversed' : 'color',
+      height: null,
+      title: null,
+    });
   }
 
   for (const button of document.querySelectorAll('[data-lang]')) {
@@ -71,7 +83,7 @@ export function initChrome(strings, options = {}) {
   document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => toggleTheme());
   onLangChange(apply);
   onThemeChange(apply);
-  wide.addEventListener('change', apply);
+  wide.addEventListener('change', renderLogo);
   apply();
   return { t };
 }

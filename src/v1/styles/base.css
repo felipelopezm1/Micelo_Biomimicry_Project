@@ -562,6 +562,13 @@ a.is-external .icon--ext {
 }
 
 @media print {
+  /* a block that was still waiting to rise into view is printed all the same */
+  [data-reveal],
+  [data-rise] {
+    opacity: 1 !important;
+    transform: none !important;
+    visibility: visible !important;
+  }
   .bg,
   .rail,
   .site-header .nav,

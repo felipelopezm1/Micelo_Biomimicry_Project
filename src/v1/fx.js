@@ -5,9 +5,10 @@
  *
  * - everything is visible in the markup; GSAP sets any hidden start state
  *   itself, and only inside `prefers-reduced-motion: no-preference`;
- * - blocks below the fold are only hidden once the reader actually starts
- *   to scroll, so a page that is printed, captured whole or read without
- *   scrolling never has holes;
+ * - blocks below the fold are only made transparent once the reader actually
+ *   starts to scroll, so a page that is printed, captured whole or read
+ *   without scrolling never has holes; and they are never taken out of the
+ *   reading order or of the keyboard's reach while they wait;
  * - numbers are printed with their real value and only count up from zero
  *   when they are on screen.
  */
@@ -57,7 +58,7 @@ export function enter(root, { first = true, lang = 'es' } = {}) {
       }
     }
     if (followers.length) {
-      gsap.from(followers, { autoAlpha: 0, y: 18, duration: 0.7, ease: 'power3.out', stagger: 0.08, delay: 0.25, clearProps: 'all' });
+      gsap.from(followers, { opacity: 0, y: 18, duration: 0.7, ease: 'power3.out', stagger: 0.08, delay: 0.25, clearProps: 'all' });
     }
 
     /* 2 · the seed head grows dot by dot, from the centre out */
@@ -127,20 +128,38 @@ export function enter(root, { first = true, lang = 'es' } = {}) {
       });
     }
 
-    /* 5 · blocks rise into view: armed at the reader's first scroll, never before */
+    /* 5 · blocks rise into view: armed at the reader's first scroll, never before.
+       A block waiting to rise is only transparent (never visibility: hidden), so
+       it stays in the reading order, can take the keyboard focus and is found by
+       the browser's search; an IntersectionObserver shows it when it comes into
+       the window by any means (scrolling, an anchor, a list above it getting
+       shorter), and it shows at once if the focus goes into it. */
     let armed = false;
+    let observer = null;
+    const waiting = new Set();
+    const show = (list, instant = false) => {
+      const batch = list.filter((el) => waiting.delete(el));
+      if (!batch.length) return;
+      for (const el of batch) observer?.unobserve(el);
+      if (instant) gsap.set(batch, { clearProps: 'transform,opacity' });
+      else gsap.to(batch, { opacity: 1, y: 0, duration: 0.55, ease: 'power3.out', stagger: 0.07, overwrite: true, clearProps: 'transform,opacity' });
+    };
+    const onFocus = (event) => {
+      const holder = event.target.closest?.('[data-reveal]');
+      if (holder && waiting.has(holder)) show([holder], true);
+    };
     const arm = () => {
       if (armed) return;
       armed = true;
       disarm?.();
+      if (!('IntersectionObserver' in window)) return;
       const below = [...root.querySelectorAll('[data-reveal]')].filter((el) => el.getBoundingClientRect().top > window.innerHeight * 0.98);
       if (!below.length) return;
-      gsap.set(below, { autoAlpha: 0, y: 22 });
-      ScrollTrigger.batch(below, {
-        start: 'top 92%',
-        once: true,
-        onEnter: (batch) => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.55, ease: 'power3.out', stagger: 0.07, overwrite: true, clearProps: 'transform,opacity,visibility' }),
-      });
+      for (const el of below) waiting.add(el);
+      gsap.set(below, { opacity: 0, y: 22 });
+      observer = new IntersectionObserver((entries) => show(entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target)), { rootMargin: '0px 0px -6% 0px' });
+      for (const el of below) observer.observe(el);
+      root.addEventListener('focusin', onFocus);
     };
     const events = ['wheel', 'touchmove', 'keydown', 'scroll'];
     for (const type of events) window.addEventListener(type, arm, { passive: true, once: true });
@@ -149,7 +168,14 @@ export function enter(root, { first = true, lang = 'es' } = {}) {
       disarm = null;
     };
 
-    return () => disarm?.();
+    // leaving (a re-render, or the reader now asks for less motion): nothing stays waiting, unseen
+    return () => {
+      disarm?.();
+      observer?.disconnect();
+      root.removeEventListener('focusin', onFocus);
+      if (waiting.size) gsap.set([...waiting], { clearProps: 'transform,opacity' });
+      waiting.clear();
+    };
   });
   ScrollTrigger.refresh();
 }

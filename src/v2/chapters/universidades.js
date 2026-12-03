@@ -1,4 +1,7 @@
-/** 4 · Universidades: the globe, and beside it the same institutions as a plain list by region. */
+/**
+ * 4 · Universidades: where the institutions are (the globe) and how they are
+ * joined (the graph), and beside both the same institutions as a plain list by region.
+ */
 import { esc, icon, link } from '../util.js';
 import { threshold } from './common.js';
 import { whenVisible } from '../../shared/motion.js';
@@ -80,25 +83,49 @@ export function html(ctx) {
   <div class="chapter__body">
     <div class="atlas plate" data-reveal>
       <div class="atlas__map">
+        <div class="atlas__head">
+          <div class="seg" role="group" aria-label="${esc(t.atlasView)}">
+            <span class="seg__label" aria-hidden="true">${esc(t.atlasView)}</span>
+            <button type="button" class="seg__btn" data-atlas-view="globe" aria-pressed="true">${icon('pin', 15)} ${esc(t.viewGlobe)}</button>
+            <button type="button" class="seg__btn" data-atlas-view="graph" aria-pressed="false">${icon('net', 15)} ${esc(t.viewGraph)}</button>
+          </div>
+        </div>
         <div class="filters" role="group" aria-label="${esc(t.regionsFilter)}">${chips}</div>
-        <div class="globe" data-globe>
+        <div class="globe" id="universidades-globo" data-globe>
           <canvas class="globe__base" aria-hidden="true"></canvas>
           <canvas class="globe__over" tabindex="0" role="img" aria-label="${esc(t.globeLabel)}"></canvas>
           <p class="globe__tip" hidden></p>
           <noscript>${esc(t.listTitle)}</noscript>
         </div>
+        <div class="graph" id="universidades-grafo" data-graph hidden>
+          <canvas class="graph__base" aria-hidden="true"></canvas>
+          <canvas class="graph__over" tabindex="0" role="img" aria-label="${esc(t.graphLabel)}"></canvas>
+          <p class="globe__tip" hidden></p>
+        </div>
         <div class="atlas__tools">
-          <span class="fine">${icon('reset', 14)} ${esc(t.globeHint)}</span>
+          <span class="fine" data-view-only="globe">${icon('reset', 14)} ${esc(t.globeHint)}</span>
+          <span class="fine" data-view-only="graph" hidden>${icon('net', 14)} ${esc(t.graphHint)}</span>
           <button type="button" class="btn btn--small" data-globe-reset>${esc(t.globeReset)}</button>
         </div>
-        <div class="legend">
-          <h4 class="mono-label">${esc(t.globeLegendTitle)}</h4>
+        <div class="legend" data-view-only="globe">
+          <h3 class="mono-label">${esc(t.globeLegendTitle)}</h3>
           <ul role="list">
             <li><span class="legend__seed" aria-hidden="true"></span>${esc(t.legendSeed)}</li>
             <li><span class="legend__node" aria-hidden="true"></span>${esc(t.legendNode)}</li>
             <li><span class="legend__arc" aria-hidden="true"></span>${esc(t.legendArc)}</li>
             <li><span class="legend__pending" aria-hidden="true"></span>${esc(t.legendPending)}</li>
           </ul>
+        </div>
+        <div class="legend" data-view-only="graph" hidden>
+          <h3 class="mono-label">${esc(t.graphLegendTitle)}</h3>
+          <ul role="list">
+            <li><span class="legend__seed" aria-hidden="true"></span>${esc(t.legendSeed)}</li>
+            <li><span class="legend__region" aria-hidden="true"></span>${esc(t.legendRegion)}</li>
+            <li><span class="legend__country" aria-hidden="true"></span>${esc(t.legendCountry)}</li>
+            <li><span class="legend__node" aria-hidden="true"></span>${esc(t.legendNode)}</li>
+            <li><span class="legend__pending" aria-hidden="true"></span>${esc(t.legendPending)}</li>
+          </ul>
+          <p class="fine">${esc(t.graphNote)}</p>
         </div>
       </div>
       <div class="atlas__list" id="universidades-lista">
@@ -115,8 +142,12 @@ export function init(root, ctx) {
   const { c, t, app } = ctx;
   const u = c.universities;
   const holder = root.querySelector('[data-globe]');
+  const graphHolder = root.querySelector('[data-graph]');
   const list = root.querySelector('.regions');
   let globe = null;
+  let graph = null;
+  let view = 'globe';
+  let region = 'all';
   let disposed = false;
 
   const nodes = [];
@@ -168,15 +199,66 @@ export function init(root, ctx) {
     { rootMargin: '900px' },
   );
 
+  /** the graph is built the first time it is asked for */
+  async function ensureGraph() {
+    if (graph || disposed) return;
+    const { createGraph } = await import('../graph.js');
+    if (disposed || graph) return;
+    graph = createGraph({
+      root: graphHolder,
+      base: graphHolder.querySelector('.graph__base'),
+      over: graphHolder.querySelector('.graph__over'),
+      tip: graphHolder.querySelector('.globe__tip'),
+      regions: u.regions,
+      seedLabel: t.seedPlace,
+      onHover: (id) => mark(id, false),
+      onPick: (id) => mark(id, true),
+      isPaused: () => app.paused(),
+    });
+    if (!graph) graphHolder.classList.add('globe--none');
+    graph?.setFilter(region);
+  }
+
+  /** globe or graph: one of the two is on show, the list beside them is the same */
+  function setView(next, { tell = true } = {}) {
+    if (next !== 'globe' && next !== 'graph') return;
+    view = next;
+    holder.hidden = view !== 'globe';
+    graphHolder.hidden = view !== 'graph';
+    for (const b of root.querySelectorAll('[data-atlas-view]')) b.setAttribute('aria-pressed', String(b.dataset.atlasView === view));
+    for (const el of root.querySelectorAll('[data-view-only]')) el.hidden = el.dataset.viewOnly !== view;
+    for (const b of root.querySelectorAll('[data-locate]')) {
+      const name = b.closest('.inst')?.querySelector('.inst__name')?.textContent.trim() || '';
+      b.setAttribute('aria-label', `${view === 'graph' ? t.showOnGraph : t.showOnGlobe}: ${name}`);
+    }
+    mark(null);
+    if (view === 'graph') ensureGraph();
+    // each view has its own address
+    if (tell && window.__site?.ready) history.replaceState(history.state, '', `#${view === 'graph' ? graphHolder.id : holder.id}`);
+    app.refresh();
+  }
+  // an address that names the graph (or the globe) opens that view
+  const onReveal = (event) => {
+    if (event.target === graphHolder) setView('graph', { tell: false });
+    else if (event.target === holder) setView('globe', { tell: false });
+  };
+  root.addEventListener('ri3:reveal', onReveal);
+
   const onClick = (event) => {
+    const viewBtn = event.target.closest('[data-atlas-view]');
+    if (viewBtn) {
+      setView(viewBtn.dataset.atlasView);
+      return;
+    }
     const chip = event.target.closest('[data-region]');
     if (chip) {
-      const region = chip.dataset.region;
+      region = chip.dataset.region;
       for (const b of root.querySelectorAll('[data-region]')) b.setAttribute('aria-pressed', String(b === chip));
       for (const section of root.querySelectorAll('[data-region-list]')) {
         section.hidden = region !== 'all' && section.dataset.regionList !== region;
       }
       globe?.setFilter(region);
+      graph?.setFilter(region);
       const shown = u.regions.filter((r) => region === 'all' || r.id === region);
       const inst = shown.reduce((s, r) => s + r.countries.reduce((q, k) => q + k.institutions.length, 0), 0);
       const cn = shown.reduce((s, r) => s + r.countries.length, 0);
@@ -185,19 +267,27 @@ export function init(root, ctx) {
     }
     const locate = event.target.closest('[data-locate]');
     if (locate) {
-      globe?.focus(locate.dataset.locate);
+      if (view === 'graph') graph?.highlight(locate.dataset.locate);
+      else globe?.focus(locate.dataset.locate);
       mark(locate.dataset.locate, false);
+      // on a narrow screen the globe or graph is above the list: bring it back into view
+      const shownEl = view === 'graph' ? graphHolder : holder;
+      const rect = shownEl.getBoundingClientRect();
+      if (rect.bottom < 80 || rect.top > window.innerHeight - 80) shownEl.scrollIntoView({ behavior: app.reduced() ? 'auto' : 'smooth', block: 'center' });
       return;
     }
     if (event.target.closest('[data-globe-reset]')) {
-      globe?.reset();
+      if (view === 'graph') graph?.reset();
+      else globe?.reset();
       mark(null);
     }
   };
   root.addEventListener('click', onClick);
   const onOver = (event) => {
     const item = event.target.closest('.inst');
-    if (item && globe) globe.highlight(item.dataset.inst);
+    if (!item) return;
+    if (view === 'graph') graph?.highlight(item.dataset.inst);
+    else globe?.highlight(item.dataset.inst);
   };
   list.addEventListener('pointerover', onOver);
   list.addEventListener('focusin', onOver);
@@ -206,6 +296,8 @@ export function init(root, ctx) {
     disposed = true;
     unwatch();
     globe?.destroy();
+    graph?.destroy();
     root.removeEventListener('click', onClick);
+    root.removeEventListener('ri3:reveal', onReveal);
   };
 }

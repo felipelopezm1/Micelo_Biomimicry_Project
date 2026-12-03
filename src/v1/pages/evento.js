@@ -163,15 +163,15 @@ export function render(ctx) {
     <div class="orgs">
       <div class="orgs__group">
         <h3 class="minor-title">${ui.organisers}</h3>
-        <ul class="orgs__list orgs__list--big" role="list">${e.organisers.map((o) => h`<li>${logoPlate(o.logo, o.name, { ctx })}<span class="orgs__name">${o.name}</span></li>`)}</ul>
+        <ul class="orgs__list orgs__list--big" role="list">${e.organisers.map((o) => h`<li>${logoPlate(o.logo, o.name, { ctx, named: true })}<span class="orgs__name">${o.name}</span></li>`)}</ul>
       </div>
       <div class="orgs__group">
         <h3 class="minor-title">${ui.collaborators}</h3>
-        <ul class="orgs__list orgs__list--big" role="list">${e.collaborators.map((o) => h`<li>${logoPlate(o.logo, o.name, { ctx })}<span class="orgs__name">${o.name}</span></li>`)}</ul>
+        <ul class="orgs__list orgs__list--big" role="list">${e.collaborators.map((o) => h`<li>${logoPlate(o.logo, o.name, { ctx, named: true })}<span class="orgs__name">${o.name}</span></li>`)}</ul>
       </div>
       <div class="orgs__group orgs__group--wide">
         <h3 class="minor-title">${ui.supporters}</h3>
-        <ul class="orgs__list" role="list">${e.supporters.map((o) => h`<li>${logoPlate(o.logo, o.name, { ctx })}<span class="orgs__name">${o.name}</span></li>`)}</ul>
+        <ul class="orgs__list" role="list">${e.supporters.map((o) => h`<li>${logoPlate(o.logo, o.name, { ctx, named: true })}<span class="orgs__name">${o.name}</span></li>`)}</ul>
       </div>
     </div>
   </section>

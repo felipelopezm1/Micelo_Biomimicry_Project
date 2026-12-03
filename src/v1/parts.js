@@ -125,9 +125,13 @@ export function portrait(person, size = 'md') {
     : h`<span class="portrait portrait--${size} portrait--initials" aria-hidden="true">${initials(person.name)}</span>`;
 }
 
-/** A logo on a plate that stays light in both themes (the logos are drawn for white). */
-export function logoPlate(src, name, { url = null, ctx, cls = '' } = {}) {
-  const img = h`<img src="${src}" alt="${name}" loading="lazy" decoding="async" />`;
+/**
+ * A logo on a plate that stays light in both themes (the logos are drawn for white).
+ * `named`: the name is printed right beside the plate, so a plate that is not
+ * a link leaves its picture without a text of its own (it would be read twice).
+ */
+export function logoPlate(src, name, { url = null, ctx, cls = '', named = false } = {}) {
+  const img = h`<img src="${src}" alt="${named && !url ? '' : name}" loading="lazy" decoding="async" />`;
   return url
     ? h`<a class="logo-plate ${cls}" href="${url}" target="_blank" rel="noopener noreferrer" title="${name}" data-theme="light">${img}<span class="visually-hidden"> (${ctx.c.ui.external})</span></a>`
     : h`<span class="logo-plate ${cls}" title="${name}" data-theme="light">${img}</span>`;

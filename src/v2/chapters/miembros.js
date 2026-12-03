@@ -66,7 +66,8 @@ export function html(ctx) {
         <div class="field__labels" aria-hidden="true"></div>
         <div class="field__nodes">${nodes}</div>
       </div>
-      <ul class="people" role="list" data-people-list hidden></ul>
+      <ul class="people is-short" role="list" data-people-list hidden></ul>
+      <p class="shelf__more" data-people-more hidden><button type="button" class="btn" data-people-all>${esc(t.seeAllPeople(total))} ${icon('down', 16)}</button></p>
       <p class="empty" data-people-empty hidden>${esc(ui.none)}. <button type="button" class="namelink" data-people-clear>${esc(t.clearFilters)}</button></p>
       <p class="caption" data-field-caption><span class="caption__dot" aria-hidden="true"></span>${esc(t.fieldCaption(withCountry, total))}</p>
     </section>
@@ -104,6 +105,8 @@ export function init(root, ctx) {
   let disposed = false;
   let group = 'all';
   let listBuilt = false;
+  let expanded = false; // the list starts with its first dozen
+  const moreEl = root.querySelector('[data-people-more]');
   // on a phone the portraits of the field are too small to tap: start with the list
   let view = window.matchMedia('(max-width: 699px)').matches ? 'list' : 'field';
 
@@ -125,6 +128,10 @@ export function init(root, ctx) {
     emptyEl.hidden = set.size > 0;
     field?.setVisible(everyone ? null : set);
     if (listBuilt) for (const li of listEl.children) li.hidden = !set.has(li.dataset.person);
+    // with a search or a filter on, everything that matches is shown; without, the first dozen
+    const short = everyone && !expanded;
+    listEl.classList.toggle('is-short', short);
+    moreEl.hidden = view !== 'list' || !short;
   }
 
   function setView(next) {
@@ -172,6 +179,13 @@ export function init(root, ctx) {
     if (modeBtn) {
       for (const b of root.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(b === modeBtn));
       field?.setMode(modeBtn.dataset.mode);
+      app.refresh();
+      return;
+    }
+    if (event.target.closest('[data-people-all]')) {
+      expanded = true;
+      apply();
+      listEl.children[12]?.querySelector('button')?.focus({ preventScroll: true });
       app.refresh();
       return;
     }

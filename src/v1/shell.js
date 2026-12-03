@@ -37,10 +37,22 @@ export function renderShell(ctx) {
   const header = document.querySelector('[data-header]');
   const footer = document.querySelector('[data-footer]');
   const theme = getTheme();
+  // the reader may be changing the language or the theme from inside the open
+  // menu: it stays open, with the focus on the control that was used
   const wasOpen = header.querySelector('dialog[open]');
+  const used = wasOpen?.contains(document.activeElement) ? document.activeElement : null;
+  const usedSelector = used?.matches('[data-lang]') ? `[data-lang="${used.dataset.lang}"]` : used?.matches('[data-theme-toggle]') ? '[data-theme-toggle]' : null;
+  const menuScroll = wasOpen?.scrollTop || 0;
   wasOpen?.close();
   header.innerHTML = String(headerHTML({ ...ctx, theme }));
   footer.innerHTML = String(footerHTML(ctx));
+  if (wasOpen) {
+    const menu = header.querySelector('#mobile-menu');
+    menu.classList.add('is-reopened'); // no arrival animation the second time
+    menu.showModal();
+    menu.scrollTop = menuScroll;
+    (usedSelector ? menu.querySelector(usedSelector) : null)?.focus({ preventScroll: true });
+  }
   syncPause();
   if (bound) return;
   bound = true;

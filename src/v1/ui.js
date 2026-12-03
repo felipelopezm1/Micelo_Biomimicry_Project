@@ -23,7 +23,7 @@ export function writeQuery(state) {
 
 /* --------------------------------------------------------------- pagination */
 
-/** Numbered pages with previous and next, as real buttons. */
+/** Numbered pages with previous and next, as real buttons (the step buttons keep their name in aria-label: on a phone only their arrow shows). */
 export function paginationHTML({ page, pages, t }) {
   if (pages <= 1) return '';
   const nums = [];
@@ -33,7 +33,7 @@ export function paginationHTML({ page, pages, t }) {
   }
   return h`
   <nav class="pager" aria-label="${t('pager.label')}">
-    <button type="button" class="pager__btn pager__btn--step" data-page="${page - 1}" ${raw(page <= 1 ? 'disabled' : '')}>${icon('arrow', 16)}<span>${t('pager.prev')}</span></button>
+    <button type="button" class="pager__btn pager__btn--step" data-page="${page - 1}" aria-label="${t('pager.prev')}" ${raw(page <= 1 ? 'disabled' : '')}>${icon('arrow', 16)}<span>${t('pager.prev')}</span></button>
     <ul class="pager__list" role="list">
       ${nums.map((n) =>
         n === '…'
@@ -41,7 +41,7 @@ export function paginationHTML({ page, pages, t }) {
           : h`<li><button type="button" class="pager__btn" data-page="${n}" ${raw(n === page ? 'aria-current="page"' : '')}><span class="visually-hidden">${t('pager.page')} </span>${n}</button></li>`,
       )}
     </ul>
-    <button type="button" class="pager__btn pager__btn--step pager__btn--next" data-page="${page + 1}" ${raw(page >= pages ? 'disabled' : '')}><span>${t('pager.next')}</span>${icon('arrow', 16)}</button>
+    <button type="button" class="pager__btn pager__btn--step pager__btn--next" data-page="${page + 1}" aria-label="${t('pager.next')}" ${raw(page >= pages ? 'disabled' : '')}><span>${t('pager.next')}</span>${icon('arrow', 16)}</button>
   </nav>`;
 }
 
@@ -150,7 +150,16 @@ export function bindTabs(root, { onChange } = {}) {
 export function glossify(text, glossary, seen = new Set()) {
   const plain = String(text ?? '');
   if (!glossary?.length) return raw(esc(plain));
-  const folded = norm(plain);
+  // fold letter by letter and remember where each folded letter came from: an
+  // accented letter may fold to one letter or to two code units less, so the
+  // positions found in the folded text are mapped back to the original
+  let folded = '';
+  const origin = [];
+  for (let i = 0; i < plain.length; i += 1) {
+    const f = norm(plain[i]);
+    for (let k = 0; k < f.length; k += 1) origin.push(i);
+    folded += f;
+  }
   const hits = [];
   glossary.forEach((entry, index) => {
     const term = entry.term;
@@ -171,15 +180,16 @@ export function glossify(text, glossary, seen = new Set()) {
       from = at + needle.length;
     }
   });
-  // NFD folding keeps the string length for the precomposed letters Spanish uses only if we map positions back
-  if (!hits.length || folded.length !== plain.length) return raw(esc(plain));
+  if (!hits.length) return raw(esc(plain));
   hits.sort((a, b) => a.at - b.at);
   let out = '';
   let cursor = 0;
   for (const hit of hits) {
-    out += esc(plain.slice(cursor, hit.at));
-    out += `<button type="button" class="gloss" data-gloss="${hit.index}" aria-haspopup="dialog">${esc(plain.slice(hit.at, hit.end))}</button>`;
-    cursor = hit.end;
+    const start = origin[hit.at];
+    const end = hit.end < origin.length ? origin[hit.end] : plain.length;
+    out += esc(plain.slice(cursor, start));
+    out += `<button type="button" class="gloss" data-gloss="${hit.index}" aria-haspopup="dialog">${esc(plain.slice(start, end))}</button>`;
+    cursor = end;
   }
   return raw(out + esc(plain.slice(cursor)));
 }
@@ -234,7 +244,8 @@ export const slug = (text) =>
 /**
  * The chapter rail: a fixed list of the page's chapters at the right edge
  * with a "03 / 07" counter. Built from every [data-chapter] with an id.
- * Ordinary links, so it works by keyboard; hidden on narrow screens, where
+ * Ordinary links, so it works by keyboard (each carries its name in
+ * aria-label: the visible label only appears on hover and on focus); hidden on narrow screens, where
  * the index in the page head does the same job.
  */
 export function initRail(root, { label }) {
@@ -247,7 +258,7 @@ export function initRail(root, { label }) {
   nav.innerHTML = String(h`
     <p class="rail__count" aria-hidden="true"><span data-rail-now>01</span> / ${pad2(chapters.length)}</p>
     <ol class="rail__list" role="list">
-      ${chapters.map((el, i) => h`<li><a class="rail__link" href="#${el.id}"><span class="rail__dot" aria-hidden="true"></span><span class="rail__label"><span class="rail__num">${pad2(i + 1)}</span> ${el.dataset.chapter}</span></a></li>`)}
+      ${chapters.map((el, i) => h`<li><a class="rail__link" href="#${el.id}" aria-label="${pad2(i + 1)} ${el.dataset.chapter}"><span class="rail__dot" aria-hidden="true"></span><span class="rail__label"><span class="rail__num">${pad2(i + 1)}</span> ${el.dataset.chapter}</span></a></li>`)}
     </ol>`);
   document.body.append(nav);
   const links = [...nav.querySelectorAll('.rail__link')];

@@ -318,8 +318,11 @@ code {
 /* -------------------------------------------------------------------- sizes */
 .sizes {
   display: grid;
+  /* minmax(0, ...): the pretend tab's title does not wrap, and without this
+     its full width becomes the column's, wider than a phone */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
-  padding: var(--space-6);
+  padding: clamp(1.25rem, 5vw, 2rem);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--bg-raised);
@@ -368,6 +371,7 @@ code {
   font-size: 0.8125rem;
 }
 .sizes__tabtitle {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -700,6 +704,64 @@ code {
 .pair__level--fail {
   background: var(--bg-sunk);
   color: var(--text-muted);
+}
+/* On a phone the table keeps its three grounds in view: each cell stacks its
+   sample, its figure and its level, so nothing has to be scrolled sideways. */
+@media (max-width: 39.99rem) {
+  .pairs table {
+    min-width: 0;
+    table-layout: fixed;
+  }
+  .pairs th,
+  .pairs td {
+    padding: var(--space-2) 0.375rem;
+  }
+  .pairs thead th:first-child {
+    width: 34%;
+  }
+  .pairs thead th,
+  .pairs tbody th {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .pairs tbody th {
+    padding-left: var(--space-3);
+    font-size: var(--text-xs);
+  }
+  .pairs thead th:first-child {
+    padding-left: var(--space-3);
+  }
+  .pairs th code {
+    white-space: normal;
+  }
+  .pairs td {
+    white-space: normal;
+    vertical-align: top;
+  }
+  .pairs td .pair {
+    display: grid;
+    margin: 0 0 0.3rem;
+  }
+  .pairs td .pair__ratio {
+    display: block;
+    min-width: 0;
+  }
+  .pairs td .pair__level {
+    margin-top: 0.15rem;
+    padding: 0.1em 0.45em;
+    border-radius: var(--radius-sm); /* a label on two lines is not a pill */
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+}
+/* the narrowest phones (320 px): a little less padding so "interface" stays whole */
+@media (max-width: 21.5rem) {
+  .pairs td {
+    padding-inline: 0.2rem;
+  }
+  .pairs td .pair__level {
+    padding-inline: 0.25em;
+  }
 }
 .pairs__extra {
   display: grid;

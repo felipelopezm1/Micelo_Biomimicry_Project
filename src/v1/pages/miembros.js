@@ -76,7 +76,7 @@ function wall(ctx, tipo) {
     .map(
       (i) => h`
       <li class="wall__item">
-        ${logoPlate(i.logo, i.name, { url: i.url, ctx })}
+        ${logoPlate(i.logo, i.name, { url: i.url, ctx, named: true })}
         <span class="wall__name">${i.name}</span>
         <span class="wall__meta">${[c.members.institutionTypes[i.type], i.country].filter(Boolean).join(' · ')}</span>
       </li>`,
@@ -194,7 +194,8 @@ export function mount(root, ctx) {
     update();
   });
   out.addEventListener('click', (event) => {
-    const turn = event.target.closest('[data-page]');
+    // the pager's own buttons only: <body> carries a data-page too, and it is an ancestor of every click
+    const turn = event.target.closest('.pager__btn[data-page]');
     if (turn && !turn.disabled) {
       s.p = Number(turn.dataset.page);
       update({ scroll: true });

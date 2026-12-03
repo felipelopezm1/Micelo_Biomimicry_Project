@@ -106,10 +106,10 @@ function dashboard(ctx) {
       <article class="dash__card dash__card--wide">
         <h3 class="dash__title">${icon('user', 18)}${p.labels.directory}</h3>
         <div class="table-wrap" tabindex="0" role="region" aria-label="${p.labels.directory}">
-          <table class="table">
-            <thead><tr><th scope="col">${t('portal.name')}</th><th scope="col">${c.ui.institution}</th><th scope="col">${c.ui.country}</th><th scope="col">${t('portal.nucleus')}</th></tr></thead>
-            <tbody>
-              ${d.directory.map((row) => h`<tr><th scope="row">${row.name}</th><td>${row.institution}</td><td>${row.country}</td><td>${nucleus(row.nucleus)}</td></tr>`)}
+          <table class="table table--stack" role="table">
+            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">${t('portal.name')}</th><th scope="col" role="columnheader">${c.ui.institution}</th><th scope="col" role="columnheader">${c.ui.country}</th><th scope="col" role="columnheader">${t('portal.nucleus')}</th></tr></thead>
+            <tbody role="rowgroup">
+              ${d.directory.map((row) => h`<tr role="row"><th scope="row" role="rowheader">${row.name}</th><td role="cell" data-th="${c.ui.institution}">${row.institution}</td><td role="cell" data-th="${c.ui.country}">${row.country}</td><td role="cell" data-th="${t('portal.nucleus')}">${nucleus(row.nucleus)}</td></tr>`)}
             </tbody>
           </table>
         </div>

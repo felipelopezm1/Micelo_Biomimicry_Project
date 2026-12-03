@@ -4,6 +4,12 @@ import { threshold } from './common.js';
 
 const FIRST = 8; // shown before "see all"
 
+/** The address of a glossary term: #termino-<slug>. */
+export const termId = (term) =>
+  `termino-${fold(term)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')}`;
+
 function pubCard(p, ctx, catName) {
   const { t } = ctx;
   const local = Boolean(p.file);
@@ -44,10 +50,11 @@ export function html(ctx) {
   const tesauro = p.items.find((i) => i.category === 'tesauro');
   const terms = c.glossary
     .slice()
-    .sort((a, b) => a.term.localeCompare(b.term, 'es'))
+    // by the letter the Tesauro files each entry under, then by name: the letters run in order down the list
+    .sort((a, b) => a.letter.localeCompare(b.letter, 'es') || a.term.localeCompare(b.term, 'es'))
     .map(
       (g) => `
-      <li class="term" data-letter="${esc(g.letter)}">
+      <li class="term" id="${esc(termId(g.term))}" data-letter="${esc(g.letter)}">
         <details>
           <summary><span class="term__letter" aria-hidden="true">${esc(g.letter)}</span><span class="term__name">${esc(g.term)}</span></summary>
           <div class="term__body">
@@ -191,8 +198,26 @@ export function init(root, ctx) {
   root.addEventListener('click', onClick);
   search.addEventListener('input', debounce(apply, 120));
   termSearch.addEventListener('input', debounce(applyTerms, 120));
-  const onToggle = () => app.refresh();
+  // an open term has its own address (#termino-…), so it can be linked and reloaded
+  const onToggle = (event) => {
+    const li = event.target.closest?.('.term');
+    if (li && event.target.open && window.__site?.ready) history.replaceState(history.state, '', `#${li.id}`);
+    app.refresh();
+  };
   root.querySelector('[data-terms]').addEventListener('toggle', onToggle, true);
+  // an address that names a term the filters are hiding: the filters step aside
+  const onReveal = (event) => {
+    const li = event.target.closest?.('.term');
+    if (!li || !li.hidden) return;
+    termSearch.value = '';
+    letter = 'all';
+    for (const b of root.querySelectorAll('button[data-letter]')) b.setAttribute('aria-pressed', String(b.dataset.letter === 'all'));
+    applyTerms();
+  };
+  root.addEventListener('ri3:reveal', onReveal);
 
-  return () => root.removeEventListener('click', onClick);
+  return () => {
+    root.removeEventListener('click', onClick);
+    root.removeEventListener('ri3:reveal', onReveal);
+  };
 }

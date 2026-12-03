@@ -18,6 +18,11 @@
 
 html {
   scroll-padding-top: calc(var(--bar) + var(--space-6));
+  scrollbar-gutter: stable;
+}
+/* while a panel is open the page behind it does not scroll */
+html.has-panel {
+  overflow: hidden;
 }
 body {
   overflow-x: clip;
@@ -90,10 +95,12 @@ body {
 
 .scene {
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto 0;
   z-index: 1;
   width: 100%;
   height: 100%;
+  /* the tallest the window gets: a phone's address bar coming and going does not resize the drawing */
+  height: 100lvh;
   opacity: 0;
   transition: opacity var(--dur-slower) var(--ease-out);
 }
@@ -430,20 +437,17 @@ html[data-scene='ready'][data-mode='bosque'] .still {
     background: var(--bg-raised);
     box-shadow: var(--shadow-md);
     white-space: nowrap;
+    /* hidden by opacity alone: the name stays the link's accessible name */
     opacity: 0;
-    visibility: hidden;
     pointer-events: none;
     transition:
       opacity var(--dur-fast) var(--ease-out),
-      transform var(--dur-fast) var(--ease-out),
-      visibility 0s var(--dur-fast);
+      transform var(--dur-fast) var(--ease-out);
   }
   .rail__list a:hover .rail__name,
   .rail__list a:focus-visible .rail__name {
     opacity: 1;
-    visibility: visible;
     transform: translate(0, -50%);
-    transition-delay: 0s;
   }
 }
 
@@ -838,6 +842,7 @@ details.more > * + * {
   background: var(--accent-teal);
 }
 .principle h4,
+.does h3,
 .does h4,
 .timeline h4,
 .callout h4,
@@ -869,7 +874,9 @@ details.more > * + * {
   object-fit: cover;
 }
 .fig--map img {
-  aspect-ratio: auto;
+  /* the map's own shape (977 by 603), so the page does not jump when it arrives */
+  aspect-ratio: 977 / 603;
+  object-fit: contain;
   padding: var(--space-3);
   background: var(--paper-bright);
 }
@@ -1138,8 +1145,11 @@ details.more > * + * {
 }
 .logos li {
   aspect-ratio: 3 / 2;
+  min-height: 0;
+  overflow: hidden;
 }
 .logo {
+  min-height: 0;
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
@@ -1238,7 +1248,7 @@ details.more > * + * {
 .country {
   max-width: none;
 }
-.country h5 {
+.country h4 {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1777,9 +1787,20 @@ html[data-mode='bosque'] .chapter {
 html[data-mode='bosque'] .chapter__plates {
   gap: 62vh;
   padding-block: 46vh 20vh;
+  /* the gaps between the plates are open ground: taps go through to the scene's links */
+  pointer-events: none;
+}
+html[data-mode='bosque'] .plate {
+  pointer-events: auto;
 }
 html[data-mode='bosque'] #amanecer .chapter__plates {
   padding-top: calc(var(--bar) + var(--space-8));
+}
+@media (max-width: 46rem) {
+  /* on a phone the first plate would cover the whole forest: start it lower */
+  html[data-mode='bosque'] #amanecer .chapter__plates {
+    padding-top: 36vh;
+  }
 }
 html[data-mode='bosque'] .plate {
   width: min(var(--plate), 100%);
@@ -1808,6 +1829,7 @@ html[data-mode='bosque'] .walk {
   height: 115vh;
   margin: 0;
   text-align: center;
+  pointer-events: none;
 }
 html[data-mode='bosque'] .walk span {
   padding: var(--space-2) var(--space-5);
@@ -1931,7 +1953,7 @@ html:not([data-scene='ready']) .hotspots {
   display: flex;
   flex-direction: column;
   width: max-content;
-  max-width: 15rem;
+  max-width: min(15rem, 42vw);
   padding: var(--space-1) var(--space-3);
   border: 1px solid color-mix(in srgb, var(--tone) 60%, transparent);
   border-radius: var(--radius-sm);
@@ -1940,8 +1962,8 @@ html:not([data-scene='ready']) .hotspots {
   font-size: var(--text-xs);
   line-height: 1.3;
   transform: translateY(-50%);
+  /* hidden by opacity alone: the label stays the link's accessible name */
   opacity: 0;
-  visibility: hidden;
   pointer-events: none;
 }
 .hotspot__label strong {
@@ -1952,11 +1974,17 @@ html:not([data-scene='ready']) .hotspots {
   font-size: var(--text-xs);
   color: var(--moon-soft);
 }
+.hotspot.is-flipped .hotspot__label {
+  left: auto;
+  right: calc(100% - 0.2rem);
+}
 .hotspot--named .hotspot__label,
 .hotspot:hover .hotspot__label,
 .hotspot:focus-visible .hotspot__label {
   opacity: 1;
-  visibility: visible;
+}
+.hotspot--named.is-crowded:not(:hover):not(:focus-visible) .hotspot__label {
+  opacity: 0;
 }
 .hotspot--named:not(:hover):not(:focus-visible) .hotspot__label small {
   display: none;

@@ -27,17 +27,18 @@ export function render(ctx) {
       <p class="contact__how">${t('contact.form.how')}</p>
       <form class="form" id="contacto-form" data-contact>
         <div class="form__grid">
+          ${/* data-label: the name each answer gets in the email, without the "required" note that sits inside the <label> */ ''}
           <label class="field">
             <span class="field__label">${L.name} ${req}</span>
-            <input type="text" name="name" autocomplete="name" required />
+            <input type="text" name="name" autocomplete="name" data-label="${L.name}" required />
           </label>
           <label class="field">
             <span class="field__label">${L.email} ${req}</span>
-            <input type="email" name="email" autocomplete="email" required />
+            <input type="email" name="email" autocomplete="email" data-label="${L.email}" required />
           </label>
           <label class="field">
             <span class="field__label">${L.institution} ${opt}</span>
-            <input type="text" name="institution" autocomplete="organization" />
+            <input type="text" name="institution" autocomplete="organization" data-label="${L.institution}" />
           </label>
           <label class="field">
             <span class="field__label">${L.topic} ${req}</span>
@@ -49,7 +50,7 @@ export function render(ctx) {
         </div>
         <label class="field">
           <span class="field__label">${L.message} ${req}</span>
-          <textarea name="message" rows="7" required></textarea>
+          <textarea name="message" rows="7" data-label="${L.message}" required></textarea>
         </label>
         <div class="form__end">
           <button type="submit" class="btn btn--primary">${icon('mail', 16)}<span>${L.send}</span></button>

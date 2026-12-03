@@ -67,9 +67,21 @@ body {
 html:has(dialog[open]) {
   overflow: hidden;
 }
+/* Lenis sets the scroll position itself, frame by frame. Important, because ScrollTrigger writes the
+   scroll-behavior it found (the shared "smooth") back onto <html> as an inline style after each refresh. */
+html.lenis {
+  scroll-behavior: auto !important;
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
 main {
   position: relative;
   z-index: 1;
+  /* body's own clip is handed to the viewport, where a phone ignores it: clip here, on the content itself
+     (clip, not hidden: the sticky cards inside keep working) */
+  overflow-x: clip;
 }
 main:focus {
   outline: none;
@@ -110,6 +122,11 @@ figcaption {
   position: absolute;
   inset: 0;
   background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 55%, transparent), transparent 22%, transparent 70%, color-mix(in srgb, var(--bg) 70%, transparent));
+}
+
+/* reduced motion: the network stands still while the words scroll over it, so it steps back once reading begins */
+.is-calm.is-scrolled .scene {
+  opacity: 0.5;
 }
 
 /* ------------------------------------------------------------------ header */
@@ -155,12 +172,14 @@ figcaption {
 }
 .top__tools {
   margin-left: auto;
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-3);
 }
 .top__chapter {
   display: inline-flex;
+  flex: 0 1 auto;
   align-items: center;
   gap: var(--space-2);
   min-height: 2.5rem;
@@ -258,20 +277,29 @@ figcaption {
   .top__logo svg {
     height: 1.8rem;
   }
-  .top__contact {
+  .top .top__contact {
     display: none;
   }
   .top__chapter .top__num span {
     display: none;
   }
+  .top__chapter {
+    padding-inline: var(--space-2);
+  }
+  .lang__btn {
+    min-width: 2.35rem;
+  }
 }
 @media (min-width: 1100px) {
-  .top__chapter,
-  .menu {
-    display: none;
-  }
   .top__desc {
     display: block;
+  }
+}
+@media (min-width: 1500px) {
+  /* the rail names every chapter in the margin: the header's own menu steps aside */
+  .top .top__chapter,
+  .top .menu {
+    display: none;
   }
 }
 
@@ -350,15 +378,16 @@ figcaption {
   .rail:hover a .rail__num,
   .rail:hover a .rail__name,
   .rail:focus-within a .rail__num,
-  .rail:focus-within a .rail__name,
-  .rail a[aria-current] .rail__num,
-  .rail a[aria-current] .rail__name {
+  .rail:focus-within a .rail__name {
     opacity: 1;
   }
   .rail:hover a::after,
-  .rail:focus-within a::after,
-  .rail a[aria-current]::after {
+  .rail:focus-within a::after {
     opacity: 1;
+  }
+  .rail:not(:hover):not(:focus-within) a {
+    /* only the dots take the pointer while the names are out of sight */
+    width: 1.6rem;
   }
   .rail a:hover,
   .rail a[aria-current] {
@@ -397,6 +426,9 @@ figcaption {
   .rail a .rail__name,
   .rail a::after {
     opacity: 1;
+  }
+  .rail:not(:hover):not(:focus-within) a {
+    width: auto;
   }
 }
 

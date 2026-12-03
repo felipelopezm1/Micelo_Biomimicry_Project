@@ -5,10 +5,13 @@
  * This file is the conductor: it loads the content in the reader's language,
  * writes the chapters, starts the network behind them, and keeps four things
  * in step with the scroll: the network's camera and growth, the chapter rail,
- * the address hash, and `window.__site`.
+ * the address hash, and `window.__site`. Scrolling is smoothed by Lenis and the
+ * scroll animation is GSAP's; with reduced motion neither runs and the chapters
+ * are plain stacked sections.
  */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
 import { getLang, setLang, loadContent, onLangChange } from '../shared/i18n.js';
 import { prefersReducedMotion, onReducedMotionChange } from '../shared/motion.js';
 import { logoSVG } from '../shared/brand/logo.js';
@@ -48,6 +51,8 @@ window.__site = { version: 'v2', lang: state.lang, chapter: CHAPTER_LIST[0].id, 
 let scene = null;
 let panels = null;
 let mm = null;
+let mmPins = null;
+let lenis = null;
 
 /** What the chapters may ask of the page. */
 const app = {
@@ -56,6 +61,7 @@ const app = {
   refresh: debounce(() => {
     ScrollTrigger.refresh();
     measure();
+    realign();
     onScroll();
   }, 180),
 };
@@ -83,12 +89,12 @@ function renderChrome() {
     (ch, i) => `<li><a href="#${ch.id}" data-chapter-link="${i}"><span class="rail__dot" aria-hidden="true"></span><span class="rail__num" aria-hidden="true">${pad2(i + 1)}</span><span class="rail__name">${esc(t.chapterNames[ch.id])}</span></a></li>`,
   ).join('');
   const rail = $('[data-rail]');
-  rail.setAttribute('aria-label', t.chapters);
+  rail.setAttribute('aria-label', t.railLabel);
   rail.innerHTML = `<ol role="list">${items}</ol><span class="rail__thread" aria-hidden="true"><i></i></span>`;
   const menu = $('[data-menu]');
-  menu.setAttribute('aria-label', t.chapters);
+  menu.setAttribute('aria-label', t.menuLabel);
   menu.innerHTML = `<ol role="list">${items}</ol>`;
-  $('[data-menu-toggle]').setAttribute('aria-label', t.chapters);
+  $('[data-menu-toggle]').removeAttribute('aria-label'); // its name is what it shows: "Capítulos: 03 de 10, La Red"
 
   const dock = $('[data-dock]');
   dock.innerHTML = `
@@ -106,7 +112,7 @@ function renderChrome() {
         <p class="foot__name"><span class="mono-label">${esc(t.legalName)}</span>${esc(c.meta.name)}</p>
         <p class="foot__tag">${esc(c.meta.tagline)}</p>
       </div>
-      <nav class="foot__col" aria-label="${esc(t.footerNav)}">
+      <nav class="foot__col" aria-label="${esc(t.footerNavLabel)}">
         <h2 class="mono-label">${esc(t.footerNav)}</h2>
         <ul role="list" class="foot__chapters">${CHAPTER_LIST.map((ch) => `<li><a href="#${ch.id}">${esc(t.chapterNames[ch.id])}</a></li>`).join('')}</ul>
       </nav>
@@ -129,6 +135,8 @@ function renderChrome() {
 /* ---------------------------------------------------------------- chapters */
 function renderChapters() {
   for (const off of state.cleanups.splice(0)) off?.();
+  mmPins?.revert();
+  mmPins = null;
   mm?.revert();
   const context = ctx();
   CHAPTER_LIST.forEach((ch, i) => {
@@ -150,27 +158,37 @@ function renderChapters() {
 function motion() {
   mm = gsap.matchMedia();
   mm.add(
-    { calm: '(prefers-reduced-motion: reduce)', wide: '(min-width: 900px) and (min-height: 560px)' },
+    { calm: '(prefers-reduced-motion: reduce)', lively: '(prefers-reduced-motion: no-preference)' },
     (context) => {
-      const { calm, wide } = context.conditions;
-      if (calm) return undefined;
+      if (context.conditions.calm) return undefined;
 
       // things arrive: a short rise, once
       const reveals = gsap.utils.toArray('[data-reveal]');
-      gsap.set(reveals, { autoAlpha: 0, y: 26 });
+      // opacity, not visibility: what has not arrived yet is still there for a screen reader and for find-in-page
+      gsap.set(reveals, { opacity: 0, y: 26 });
       ScrollTrigger.batch(reveals, {
         start: 'top 90%',
         once: true,
-        onEnter: (batch) => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out', stagger: 0.08, overwrite: true }),
+        onEnter: (batch) => {
+          // after a jump (a link, the chapter menu) many arrive at once: what is already above the window
+          // is simply there, and only what is in view rises, so nothing waits its turn behind a long queue
+          const passed = batch.filter((el) => el.getBoundingClientRect().bottom < 0);
+          const here = batch.filter((el) => !passed.includes(el));
+          if (passed.length) gsap.set(passed, { opacity: 1, y: 0, clearProps: 'transform', overwrite: true });
+          if (here.length) gsap.to(here, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out', stagger: 0.06, overwrite: true, clearProps: 'transform' });
+        },
       });
       for (const group of gsap.utils.toArray('[data-reveal-group]')) {
         const kids = [...group.children];
-        gsap.set(kids, { autoAlpha: 0, y: 30 });
+        gsap.set(kids, { opacity: 0, y: 30 });
         ScrollTrigger.create({
           trigger: group,
           start: 'top 85%',
           once: true,
-          onEnter: () => gsap.to(kids, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'power3.out', stagger: 0.07 }),
+          onEnter: () => {
+            if (group.getBoundingClientRect().bottom < 0) gsap.set(kids, { opacity: 1, y: 0, clearProps: 'transform' });
+            else gsap.to(kids, { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out', stagger: 0.06, clearProps: 'transform' });
+          },
         });
       }
 
@@ -203,44 +221,86 @@ function motion() {
         });
       }
 
-      // the two sideways journeys: pinned, moved by the scroll (wide screens only)
-      if (wide) {
-        for (const box of gsap.utils.toArray('[data-hscroll]')) {
-          const track = $('.hscroll__track', box);
-          box.classList.add('is-pinned');
-          const distance = () => Math.max(0, track.scrollWidth - box.clientWidth + parseFloat(getComputedStyle(box).paddingLeft) * 2);
-          const tween = gsap.to(track, {
-            x: () => -distance(),
-            ease: 'none',
-            scrollTrigger: {
-              trigger: box,
-              pin: true,
-              scrub: 0.5,
-              start: 'top top',
-              end: () => `+=${distance()}`,
-              invalidateOnRefresh: true,
-              anticipatePin: 1,
-            },
-          });
-          // a card reached with the keyboard is brought into view by scrolling to its place
-          const onFocus = (event) => {
-            const card = event.target.closest('.hscroll__track > *');
-            if (!card || !event.target.matches(':focus-visible')) return;
-            const st = tween.scrollTrigger;
-            box.scrollLeft = 0;
-            const want = Math.min(1, Math.max(0, (card.offsetLeft - 40) / Math.max(1, distance())));
-            window.scrollTo({ top: st.start + want * (st.end - st.start), behavior: 'auto' });
-          };
-          track.addEventListener('focusin', onFocus);
-          context.add(() => () => track.removeEventListener('focusin', onFocus));
-        }
-      }
       return () => {
-        for (const box of document.querySelectorAll('[data-hscroll]')) box.classList.remove('is-pinned');
         gsap.set('[data-reveal], [data-reveal-group] > *', { clearProps: 'all' });
       };
     },
   );
+  pins();
+}
+
+/**
+ * The pinned parts: the sticky opening card of each chapter and the two
+ * sideways journeys. They are only pinned where their text fits the window;
+ * a chapter taller than the screen is left as an ordinary scrolling block, so
+ * nothing is ever trapped or cut. Run again whenever the window changes size.
+ */
+function pins() {
+  mmPins?.revert();
+  mmPins = gsap.matchMedia();
+  mmPins.add('(min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)', (context) => {
+    const vh = window.innerHeight;
+    const header = $('.top').offsetHeight;
+
+    // an opening card taller than the room under the header is not held
+    for (const el of document.querySelectorAll('.threshold')) {
+      const plate = $('.threshold__plate', el);
+      el.classList.toggle('is-loose', plate.offsetHeight > vh - header - 48);
+    }
+
+    for (const box of gsap.utils.toArray('[data-hscroll]')) {
+      const track = $('.hscroll__track', box);
+      box.classList.remove('is-compact', 'is-side');
+      box.classList.add('is-pinned');
+      // does the tallest card fit the row the pinned box gives the track?
+      const fits = () => {
+        track.style.alignItems = 'flex-start';
+        const tallest = Math.max(0, ...[...track.children].map((card) => card.offsetHeight));
+        const room = track.clientHeight;
+        track.style.alignItems = '';
+        return tallest <= room + 1;
+      };
+      // three ways to show the cards whole, from the roomiest; if none fits this window, no pin at all
+      if (!fits()) box.classList.add('is-compact');
+      if (!fits()) box.classList.add('is-side');
+      if (!fits()) {
+        // an ordinary grid of cards, read by scrolling down
+        box.classList.remove('is-pinned', 'is-compact', 'is-side');
+        continue;
+      }
+      const distance = () => Math.max(0, track.scrollWidth - box.clientWidth + parseFloat(getComputedStyle(box).paddingLeft) * 2);
+      const tween = gsap.to(track, {
+        x: () => -distance(),
+        ease: 'none',
+        scrollTrigger: {
+          trigger: box,
+          pin: true,
+          scrub: 0.5,
+          start: 'top top',
+          end: () => `+=${distance()}`,
+          invalidateOnRefresh: true,
+          anticipatePin: 1,
+        },
+      });
+      // a card reached with the keyboard is brought into view by scrolling to its place
+      const onFocus = (event) => {
+        const card = event.target.closest('.hscroll__track > *');
+        if (!card || !event.target.matches(':focus-visible')) return;
+        const st = tween.scrollTrigger;
+        box.scrollLeft = 0;
+        const want = Math.min(1, Math.max(0, (card.offsetLeft - 40) / Math.max(1, distance())));
+        scrollToY(st.start + want * (st.end - st.start), false);
+      };
+      track.addEventListener('focusin', onFocus);
+      context.add(() => () => track.removeEventListener('focusin', onFocus));
+    }
+    return () => {
+      for (const box of document.querySelectorAll('[data-hscroll]')) box.classList.remove('is-pinned', 'is-compact', 'is-side');
+      for (const el of document.querySelectorAll('.threshold')) el.classList.remove('is-loose');
+    };
+  });
+  // triggers further down the page are measured after the pins above them
+  ScrollTrigger.sort();
 }
 
 /* ------------------------------------------- where the reader is, and what follows */
@@ -299,7 +359,7 @@ function arrive(index) {
   }
   const t = state.t;
   const label = $('[data-chapter-label]');
-  if (label && t) label.innerHTML = `<span class="top__num">${pad2(index + 1)}<span aria-hidden="true"> / ${CHAPTER_LIST.length}</span></span><span class="top__name">${esc(t.chapterNames[ch.id])}</span>`;
+  if (label && t) label.innerHTML = `<span class="visually-hidden">${esc(t.chapters)}: </span><span class="top__num">${pad2(index + 1)}<span aria-hidden="true"> / ${CHAPTER_LIST.length}</span><span class="visually-hidden"> ${esc(t.chapterOf)} ${CHAPTER_LIST.length}, </span></span><span class="top__name">${esc(t.chapterNames[ch.id])}</span>`;
   for (const b of document.querySelectorAll('[data-step]')) {
     const step = Number(b.dataset.step);
     b.disabled = (step < 0 && index === 0) || (step > 0 && index === CHAPTER_LIST.length - 1);
@@ -315,19 +375,131 @@ function arrive(index) {
 
 const chapterHash = () => `#${CHAPTER_LIST[state.chapter].id}`;
 
+/* ------------------------------------------------------- scrolling (Lenis) */
+const lenisRaf = (time) => lenis?.raf(time * 1000);
+
+/** Smooth wheel scrolling. Touch keeps the device's own scrolling; reduced motion gets none of this. */
+function startLenis() {
+  if (lenis || prefersReducedMotion()) return;
+  lenis = new Lenis({
+    lerp: 0.12,
+    smoothWheel: true,
+    syncTouch: false,
+    // lists and panels that scroll inside themselves keep their own wheel
+    prevent: (node) => Boolean(node.closest?.('dialog, .menu')) || isScrollable(node),
+  });
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add(lenisRaf);
+  gsap.ticker.lagSmoothing(0);
+  if (panels?.current) lenis.stop();
+}
+function stopLenis() {
+  if (!lenis) return;
+  gsap.ticker.remove(lenisRaf);
+  lenis.destroy();
+  lenis = null;
+}
+function isScrollable(node) {
+  if (!(node instanceof HTMLElement) || node === document.body || node === root) return false;
+  if (node.scrollHeight <= node.clientHeight + 1) return false;
+  return /(auto|scroll)/.test(getComputedStyle(node).overflowY);
+}
+
+/** Take the page to a height. */
+function scrollToY(top, smooth = true) {
+  const y = Math.max(0, Math.round(top));
+  if (lenis && smooth) {
+    lenis.resize();
+    lenis.scrollTo(y, { duration: 1.1, force: true });
+    return;
+  }
+  // at once: the page itself first (Lenis may not have seen a jump the browser made), then Lenis is told
+  window.scrollTo({ top: y, behavior: 'instant' });
+  if (lenis) {
+    lenis.resize(); // it may still hold the height the page had before a change
+    lenis.scrollTo(y, { immediate: true, force: true });
+  }
+  ScrollTrigger.update(); // what is now in view arrives without waiting for the next scroll
+}
+
+/** Take the page to an element, below the header (its own scroll-margin decides how far below). */
+function scrollToEl(el, smooth = true) {
+  const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+  // a block that has not arrived yet sits a little low (its rise): aim at where it will rest
+  const rising = el.closest('[data-reveal], [data-reveal-group] > *');
+  const lift = rising ? Number(gsap.getProperty(rising, 'y')) || 0 : 0;
+  scrollToY(el.getBoundingClientRect().top - lift + window.scrollY - margin + 1, smooth);
+}
+
+/**
+ * The page was opened on an address (a chapter, a block, a panel's chapter).
+ * While pictures and fonts arrive and the pins are fitted, the page keeps to
+ * that place; the reader's first touch, wheel or key lets go of it.
+ */
+let held = null;
+function hold(el) {
+  held = el;
+  const release = () => {
+    held = null;
+  };
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(type, release, { once: true, passive: true });
+  setTimeout(release, 6000);
+}
+function realign() {
+  if (held && held.isConnected) scrollToEl(held, false);
+}
+
+/**
+ * An address inside the page that is not a panel: a chapter, a block, a
+ * glossary term, an activity. Things that are folded away open first.
+ */
+function reveal(el) {
+  for (let node = el; node && node !== main; node = node.parentElement) {
+    if (node.tagName === 'DETAILS') node.open = true;
+  }
+  const inner = el.matches('.term, .ev') ? el.querySelector('details') : null;
+  if (inner) inner.open = true;
+  // an entry hidden by a filter or behind "see all" comes back
+  el.dispatchEvent(new CustomEvent('ri3:reveal', { bubbles: true }));
+}
+
 function goTo(index, smooth = true) {
   const i = Math.min(CHAPTER_LIST.length - 1, Math.max(0, index));
-  window.scrollTo({ top: Math.round(state.tops[i]) + 1, behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
+  scrollToY(state.tops[i] + 1, smooth);
 }
 
 /* ------------------------------------------------------------------- events */
 function bind() {
   ScrollTrigger.addEventListener('refresh', measure);
   window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', debounce(() => {
+  // a new window size (a resize, a rotation): the pins are fitted again, then everything is measured again
+  let lastSize = [window.innerWidth, window.innerHeight];
+  // a phone's address bar sliding away is not a new layout
+  const sameLayout = () => lastSize[0] === window.innerWidth && Math.abs(lastSize[1] - window.innerHeight) <= 120;
+  // where the reader is, noted each time the scroll comes to rest in a settled layout
+  let place = null;
+  const notePlace = debounce(() => {
+    if (sameLayout() && state.tops.length) place = findPlace();
+  }, 160);
+  window.addEventListener('scroll', notePlace, { passive: true });
+  notePlace();
+  const onResize = debounce(() => {
+    if (!sameLayout()) {
+      lastSize = [window.innerWidth, window.innerHeight];
+      keepPlace(
+        () => {
+          pins();
+          ScrollTrigger.refresh();
+        },
+        place || undefined,
+      );
+      notePlace();
+    }
     measure();
     onScroll();
-  }, 150));
+  }, 220);
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onResize);
 
   document.addEventListener('click', (event) => {
     const opener = event.target.closest('[data-open]');
@@ -363,8 +535,41 @@ function bind() {
       return;
     }
     const anchor = event.target.closest('a[href^="#"]');
-    if (anchor) closeMenu();
-    else if (!event.target.closest('[data-menu]')) closeMenu();
+    if (anchor) {
+      closeMenu();
+      const id = decodeURIComponent(anchor.getAttribute('href').slice(1));
+      const target = id ? document.getElementById(id) : null;
+      if (target && !event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+        // the same journey as the browser's own, but smoothed, and with the focus taken along
+        event.preventDefault();
+        if (location.hash !== `#${id}`) {
+          // the entry being left remembers where the reader was
+          history.replaceState({ ...(history.state || {}), y: window.scrollY }, '');
+          history.pushState(null, '', `#${id}`);
+        }
+        reveal(target);
+        scrollToEl(target);
+        if (!target.matches('a, button, input, select, textarea, [tabindex]')) target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+      }
+    } else if (!event.target.closest('[data-menu]')) closeMenu();
+  });
+  // back and forward between addresses inside the page (the panels listen for their own)
+  window.addEventListener('popstate', (event) => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const isPanel = Boolean(id && ownerOf(id, state.c));
+    const target = id && !isPanel ? document.getElementById(id) : null;
+    if (target) reveal(target);
+    // the page keeps its own place in the history (history.scrollRestoration is 'manual'):
+    // back to where the reader was when they left this entry, or to what the address names
+    const y = event.state?.y;
+    const restore = () => {
+      if (typeof y === 'number') scrollToY(y, false);
+      else if (target && !isPanel) scrollToEl(target, false);
+    };
+    restore();
+    requestAnimationFrame(restore);
+    setTimeout(restore, 90); // after anything the browser does on its own once the event is over
   });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !$('[data-menu]').hidden) {
@@ -382,6 +587,7 @@ function bind() {
       measure();
       if (before !== state.tops.join()) {
         ScrollTrigger.refresh();
+        realign();
         onScroll();
       }
     }, 250);
@@ -390,21 +596,16 @@ function bind() {
   main.addEventListener('toggle', () => app.refresh(), true);
 
   onLangChange(async (lang) => {
-    // keep the reader's place: the same chapter, the same way through it
-    const y = window.scrollY;
-    const i = state.tops.findLastIndex((top) => top <= y + 2);
-    const span = (state.tops[i + 1] ?? document.documentElement.scrollHeight) - state.tops[i];
-    const part = span > 0 ? (y - state.tops[i]) / span : 0;
-    state.lang = lang;
-    state.c = await loadContent(lang);
-    state.t = strings[lang] || strings.es;
-    window.__site.lang = lang;
-    renderChrome();
-    renderChapters();
-    ScrollTrigger.refresh();
-    measure();
-    const span2 = (state.tops[i + 1] ?? document.documentElement.scrollHeight) - state.tops[i];
-    window.scrollTo({ top: state.tops[i] + part * span2, behavior: 'auto' });
+    const content = await loadContent(lang);
+    keepPlace(() => {
+      state.lang = lang;
+      state.c = content;
+      state.t = strings[lang] || strings.es;
+      window.__site.lang = lang;
+      renderChrome();
+      renderChapters();
+      ScrollTrigger.refresh();
+    });
     root.dataset.chapter = '';
     follow();
     panels.refresh();
@@ -413,8 +614,66 @@ function bind() {
   onReducedMotionChange((reduced) => {
     scene?.setReduced(reduced);
     root.classList.toggle('is-calm', reduced);
-    app.refresh();
+    if (reduced) stopLenis();
+    else startLenis();
+    keepPlace(() => {
+      pins();
+      ScrollTrigger.refresh();
+    });
+    follow();
   });
+}
+
+/* The reader's place: the piece of the page nearest the top of the window, and how far below the top it is. */
+const PLACE =
+  '.threshold__plate, .block, .hscroll__head, .hscroll__track > *, .tl__item, .mini, .region__name, .country, .inst, .fruit, .person, .logo, .pub, .term, .ev, .principle, .lens, .seedhead, .names > li, .field, .globe, .graph, .form, .gate__door, .dash__card';
+
+function findPlace() {
+  const y = window.scrollY;
+  const i = Math.max(0, state.tops.findLastIndex((top) => top <= y + 2));
+  const span = (state.tops[i + 1] ?? document.documentElement.scrollHeight) - state.tops[i];
+  const place = { i, part: span > 0 ? Math.min(1, Math.max(0, (y - state.tops[i]) / span)) : 0, n: -1, offset: 0 };
+  const header = $('.top').offsetHeight;
+  const vh = window.innerHeight;
+  let nearest = vh;
+  document
+    .getElementById(CHAPTER_LIST[i].id)
+    .querySelectorAll(PLACE)
+    .forEach((el, n) => {
+      if (!el.getClientRects().length || el.closest('.is-pinned')) return;
+      const top = el.getBoundingClientRect().top;
+      const d = Math.abs(top - header);
+      if (top < vh && d < nearest) {
+        nearest = d;
+        place.n = n;
+        place.offset = top;
+      }
+    });
+  return place;
+}
+
+function goToPlace(place) {
+  measure();
+  const el = place.n >= 0 ? document.getElementById(CHAPTER_LIST[place.i].id).querySelectorAll(PLACE)[place.n] : null;
+  if (el && el.getClientRects().length && !el.closest('.is-pinned')) {
+    scrollToY(el.getBoundingClientRect().top + window.scrollY - place.offset, false);
+    return;
+  }
+  // that piece is gone or folded away: the same share of the way through the chapter
+  const span = (state.tops[place.i + 1] ?? document.documentElement.scrollHeight) - state.tops[place.i];
+  scrollToY(state.tops[place.i] + place.part * span, false);
+}
+
+/**
+ * Do something that changes the height of the page (another language, another
+ * window size) and leave the reader where they were: on the same piece of the
+ * same chapter. `place` is where they were before the change, when the change
+ * has already moved things (a resize).
+ */
+function keepPlace(change, place = findPlace()) {
+  change();
+  goToPlace(place);
+  ScrollTrigger.update();
 }
 
 function closeMenu() {
@@ -468,6 +727,8 @@ function startScene() {
 }
 
 async function boot() {
+  // Back and Forward are answered here (see the popstate listener), not by the browser's guess
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   root.classList.toggle('is-calm', prefersReducedMotion());
   state.t = strings[state.lang] || strings.es;
   try {
@@ -477,7 +738,14 @@ async function boot() {
   }
   startScene(); // the network does not wait for the words
   state.c = await loadContent(state.lang);
-  panels = createPanels({ dialog: document.getElementById('panel'), getCtx: ctx, chapterHash });
+  panels = createPanels({
+    dialog: document.getElementById('panel'),
+    getCtx: ctx,
+    chapterHash,
+    // the page behind a panel stands still
+    onToggle: (open) => (open ? lenis?.stop() : lenis?.start()),
+  });
+  startLenis();
   renderChrome();
   renderChapters();
   bind();
@@ -490,17 +758,35 @@ async function boot() {
   const owner = hash ? ownerOf(hash, state.c) : null;
   if (owner) {
     const i = CHAPTER_LIST.findIndex((ch) => ch.id === owner);
-    window.scrollTo({ top: state.tops[i] + 1, behavior: 'auto' });
+    hold(document.getElementById(owner));
+    realign();
     panels.sync();
   } else if (hash && document.getElementById(hash)) {
-    document.getElementById(hash).scrollIntoView({ behavior: 'auto', block: 'start' });
+    const target = document.getElementById(hash);
+    reveal(target);
+    hold(target);
+    realign();
   }
   follow();
   window.__site.ready = true;
   root.classList.add('is-ready');
   // fonts and pictures settle the layout a moment later
-  document.fonts?.ready.then(() => app.refresh());
-  window.addEventListener('load', () => app.refresh());
+  const settle = () => {
+    if (held) {
+      pins();
+      ScrollTrigger.refresh();
+      measure();
+      realign();
+    } else {
+      keepPlace(() => {
+        pins();
+        ScrollTrigger.refresh();
+      });
+    }
+    onScroll();
+  };
+  document.fonts?.ready.then(settle);
+  window.addEventListener('load', settle);
 }
 
 boot();

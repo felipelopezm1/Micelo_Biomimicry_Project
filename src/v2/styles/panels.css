@@ -151,16 +151,33 @@
 /* a nucleus */
 .np__head {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-4);
   align-items: center;
   padding-right: 3.5rem;
 }
 .np__glyph .fruit__glyph {
   position: static;
-  width: 5rem;
-  height: 5rem;
+  /* its own size, whatever the title beside it needs (the shared reset would let it shrink to nothing) */
+  width: clamp(3rem, 13vw, 5rem);
+  height: clamp(3rem, 13vw, 5rem);
+  max-width: none;
   color: var(--accent);
+}
+.np .panel__title {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+@media (max-width: 519px) {
+  /* a narrow panel: the fruiting body stands above the name, which keeps the whole width */
+  .np__head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .np .panel__title {
+    /* small enough for the longest word of a name ("Emprendimiento") to stay whole */
+    font-size: clamp(1.45rem, 0.9rem + 2.9vw, 2rem);
+  }
 }
 .np .panel__lede + p,
 .np .panel__lede + .fine {

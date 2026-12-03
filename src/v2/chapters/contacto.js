@@ -26,17 +26,17 @@ export function html(ctx) {
           <div class="form__row">
             <label class="fieldrow">
               <span class="fieldrow__label">${esc(L.name)} ${req}</span>
-              <input type="text" name="name" autocomplete="name" required />
+              <input type="text" name="name" autocomplete="name" required data-label="${esc(L.name)}" />
             </label>
             <label class="fieldrow">
               <span class="fieldrow__label">${esc(L.email)} ${req}</span>
-              <input type="email" name="email" autocomplete="email" required />
+              <input type="email" name="email" autocomplete="email" required data-label="${esc(L.email)}" />
             </label>
           </div>
           <div class="form__row">
             <label class="fieldrow">
               <span class="fieldrow__label">${esc(L.institution)} ${opt}</span>
-              <input type="text" name="institution" autocomplete="organization" />
+              <input type="text" name="institution" autocomplete="organization" data-label="${esc(L.institution)}" />
             </label>
             <label class="fieldrow">
               <span class="fieldrow__label">${esc(L.topic)} ${opt}</span>
@@ -48,7 +48,7 @@ export function html(ctx) {
           </div>
           <label class="fieldrow">
             <span class="fieldrow__label">${esc(L.message)} ${req}</span>
-            <textarea name="message" rows="5" required></textarea>
+            <textarea name="message" rows="5" required data-label="${esc(L.message)}"></textarea>
           </label>
           <div class="form__end">
             <button type="submit" class="btn btn--primary">${esc(L.send)} ${icon('arrow', 16)}</button>

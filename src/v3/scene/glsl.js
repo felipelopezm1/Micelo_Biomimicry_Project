@@ -223,11 +223,15 @@ void main() {
   vec2 p = vWorld.xz;
   float n1 = vnoise(p * 0.9);
   float n2 = vnoise(p * 3.7 + 13.0);
-  float v1 = abs(vnoise(p * 0.21 + 3.0) - 0.5);
-  float v2 = abs(vnoise(p * 0.47 + 11.0) - 0.5);
-  float vein = smoothstep(0.03, 0.0, v1) + smoothstep(0.018, 0.0, v2) * 0.7;
-  float pulse = 0.55 + 0.45 * sin(vnoise(p * 0.07) * 28.0 - uTime * 1.1);
-  vec3 veins = mix(uVeinCol, uVeinCol2, vnoise(p * 0.05 + 40.0)) * vein * pulse;
+  // the glowing veins: only worked out where they show (at night, and from below)
+  vec3 veins = vec3(0.0);
+  if (uGlow > 0.004 || !gl_FrontFacing) {
+    float v1 = abs(vnoise(p * 0.21 + 3.0) - 0.5);
+    float v2 = abs(vnoise(p * 0.47 + 11.0) - 0.5);
+    float vein = smoothstep(0.03, 0.0, v1) + smoothstep(0.018, 0.0, v2) * 0.7;
+    float pulse = 0.55 + 0.45 * sin(vnoise(p * 0.07) * 28.0 - uTime * 1.1);
+    veins = mix(uVeinCol, uVeinCol2, vnoise(p * 0.05 + 40.0)) * vein * pulse;
+  }
   vec3 col;
   if (gl_FrontFacing) {
     vec3 albedo = vColor * (0.8 + 0.34 * n1) * (0.9 + 0.2 * n2);
@@ -456,7 +460,8 @@ void main() {
   vColor = color;
   vH = aH;
   vNodes = aNodes;
-  vFog = 1.0 - ri3FogAmount(wp.xyz) * 0.9;
+  // a strand that passes right by the eye would fill the view: let it fade
+  vFog = (1.0 - ri3FogAmount(wp.xyz) * 0.9) * smoothstep(0.7, 3.2, distance(wp.xyz, cameraPosition));
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
 `;

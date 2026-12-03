@@ -48,7 +48,7 @@ export function html(ctx) {
       const p = spots[i];
       const size = 8.6 + 3.2 * p.distance;
       return `
-      <li class="seed ${f.bio ? 'seed--bio' : ''}" style="--x:${(p.x * 100).toFixed(2)}%;--y:${(p.y * 100).toFixed(2)}%;--s:${size.toFixed(2)}%;--i:${i}">
+      <li class="seed ${f.bio ? 'seed--bio' : ''} ${p.x < 0.4 ? 'seed--l' : p.x > 0.6 ? 'seed--r' : ''}" style="--x:${(p.x * 100).toFixed(2)}%;--y:${(p.y * 100).toFixed(2)}%;--s:${size.toFixed(2)}%;--i:${i}">
         <button type="button" class="seed__btn" data-open="persona-${esc(f.id)}" aria-label="${esc(f.name)}${f.bio ? `, ${esc(t.hasBio)}` : ''}">
           ${img(f.image, '')}
         </button>
@@ -60,7 +60,7 @@ export function html(ctx) {
     .map(
       (f) => `
       <li>
-        <button type="button" class="namelink" data-open="persona-${esc(f.id)}">${esc(f.name)}</button>${f.bio ? `<span class="dot-bio" title="${esc(t.hasBio)}"><span class="visually-hidden">(${esc(t.hasBio)})</span></span>` : ''}
+        <button type="button" class="namelink" data-open="persona-${esc(f.id)}">${esc(f.name)}${f.bio ? `<span class="dot-bio" title="${esc(t.hasBio)}"><span class="visually-hidden"> (${esc(t.hasBio)})</span></span>` : ''}</button>
         ${f.country ? `<span class="namelink__meta">${esc(f.country)}</span>` : ''}
       </li>`,
     )

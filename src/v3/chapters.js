@@ -196,7 +196,7 @@ function chBajoTierra(c, s) {
       const list = r.countries
         .map((k) => {
           if (k.pending) {
-            return `<li class="country country--pending"><h5>${esc(k.name)} <span class="tag tag--pending">${esc(s.uniPending)}</span></h5><p class="note">${esc(s.uniPendingNote)}</p></li>`;
+            return `<li class="country country--pending"><h4>${esc(k.name)} <span class="tag tag--pending">${esc(s.uniPending)}</span></h4><p class="note">${esc(s.uniPendingNote)}</p></li>`;
           }
           const insts = k.institutions
             .map(
@@ -206,7 +206,7 @@ function chBajoTierra(c, s) {
                 )}</span></li>`,
             )
             .join('');
-          return `<li class="country"><h5>${esc(k.name)} <span class="count">${k.institutions.length}</span></h5><ul role="list" class="insts">${insts}</ul></li>`;
+          return `<li class="country"><h4>${esc(k.name)} <span class="count">${k.institutions.length}</span></h4><ul role="list" class="insts">${insts}</ul></li>`;
         })
         .join('');
       return `<details class="region region--${REGION_TONE[r.id] || 'moss'}" data-region="${esc(r.id)}"${ri < 1 ? ' open' : ''}>
@@ -361,7 +361,7 @@ function chBiblioteca(c, s, lang) {
     plate(
       `<h3 class="plate__title">${esc(s.glossaryTitle)}</h3>
       <p>${esc(s.glossaryNote)}</p>
-      <p class="letters" aria-label="${esc(s.glossaryLetters)}">${esc(letters)}</p>
+      <p class="letters"><span class="visually-hidden">${esc(s.glossaryLetters)}: </span>${esc(letters)}</p>
       <ul class="legend legend--small">${sample}<li aria-hidden="true">…</li></ul>
       <p class="cta-row">${panelLink('panel-glosario', s.glossaryOpen(c.glossary.length))}<a class="btn btn--ghost js-panel" href="#publicacion-tesauro-tomo-1">${esc(
         s.glossarySource,
@@ -479,7 +479,7 @@ export function portalDashHTML(c, s, session, lang) {
 
 function chPortal(c, s) {
   const p = c.portal;
-  const features = p.features.map((f) => `<li><h4>${esc(f.title)}</h4><p>${esc(f.text)}</p></li>`).join('');
+  const features = p.features.map((f) => `<li><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p></li>`).join('');
   return plate(
     `${eyebrow(s, 'portal', 8)}
     <p class="proto-badge">${esc(s.portalProto)}</p>

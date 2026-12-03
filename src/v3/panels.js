@@ -80,7 +80,7 @@ function pubRow(it, c, s) {
 const logoList = (title, list) =>
   list.length
     ? `<div class="logo-group"><h3>${esc(title)}</h3><ul role="list" class="logo-row">${list
-        .map((o) => `<li>${img(o.logo, o.name, { cls: 'logo logo--onlight' })}<span>${esc(o.name)}</span></li>`)
+        .map((o) => `<li>${img(o.logo, '', { cls: 'logo logo--onlight' })}<span>${esc(o.name)}</span></li>`)
         .join('')}</ul></div>`
     : '';
 

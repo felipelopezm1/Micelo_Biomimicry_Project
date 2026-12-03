@@ -254,14 +254,15 @@
 .bar__lang {
   display: block;
 }
-.bar__contact {
+/* (.bar .bar__contact: it is also a .btn, whose display comes later in the cascade) */
+.bar .bar__contact {
   display: none;
 }
 @media (min-width: 48rem) {
   .bar__lang {
     display: none;
   }
-  .bar__contact {
+  .bar .bar__contact {
     display: inline-flex;
   }
 }
@@ -388,6 +389,9 @@
 }
 .mobile-menu[open] {
   animation: menu-in var(--dur-slow) var(--ease-out);
+}
+.mobile-menu.is-reopened[open] {
+  animation: none;
 }
 @keyframes menu-in {
   from {
@@ -574,6 +578,9 @@
   background: var(--bg-raised);
 }
 .site-footer__versions {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem; /* a finger's width, like the button beside it */
   color: var(--text);
   font-weight: var(--weight-semibold);
 }

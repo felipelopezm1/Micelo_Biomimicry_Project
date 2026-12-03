@@ -72,7 +72,7 @@ export function headerHTML({ c, t, lang, page, theme = 'light' }) {
           (item) => h`
           <li>
             <a class="mobile-menu__link" href="${item.href}" ${raw(current === item.id ? 'aria-current="true"' : '')}>${item.label}</a>
-            ${item.sub ? h`<ul class="mobile-menu__sub" role="list">${item.sub.slice(1).map((s) => h`<li><a href="${s.href}">${s.label}</a></li>`)}</ul>` : ''}
+            ${item.sub ? h`<ul class="mobile-menu__sub" role="list">${item.sub.filter((s) => s.href !== item.href).map((s) => h`<li><a href="${s.href}">${s.label}</a></li>`)}</ul>` : ''}
           </li>`,
         )}
         <li><a class="mobile-menu__link" href="${href('portal')}">${c.ui.nav.portal}</a></li>

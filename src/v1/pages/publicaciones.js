@@ -267,7 +267,8 @@ export function mount(root, ctx) {
     update();
   });
   out.addEventListener('click', (event) => {
-    const turn = event.target.closest('[data-page]');
+    // the pager's own buttons only: <body> carries a data-page too, and it is an ancestor of every click
+    const turn = event.target.closest('.pager__btn[data-page]');
     if (turn && !turn.disabled) {
       s.p = Number(turn.dataset.page);
       update({ scroll: true });

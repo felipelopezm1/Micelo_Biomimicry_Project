@@ -280,6 +280,15 @@
   .hero__text::before {
     inset: -4rem -5rem;
   }
+  .hero__foot {
+    /* the dock has the right-hand corner of the window: the doors stand beside the ticket instead */
+    justify-content: flex-start;
+    align-items: center;
+    gap: var(--space-6);
+  }
+  .hero__doors {
+    margin-left: 0;
+  }
   .hero__caption {
     display: flex;
     position: absolute;
@@ -442,7 +451,9 @@
   display: none;
 }
 .hscroll__track {
+  /* not pinned: a grid of cards read by scrolling down */
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
   gap: var(--space-5);
   margin-top: var(--space-5);
 }
@@ -474,6 +485,65 @@
 .is-pinned .hscroll__track > * {
   flex: none;
   width: min(36rem, 44vw);
+}
+/* a lower window: smaller pictures and wider cards, so every card still shows whole */
+.hscroll.is-compact {
+  gap: var(--space-3);
+  padding-bottom: var(--space-7);
+}
+.is-compact .hscroll__head {
+  padding-block: var(--space-2);
+}
+.is-compact .hscroll__lede {
+  display: none;
+}
+.is-compact .hscroll__track > * {
+  width: min(46rem, 58vw);
+}
+.hscroll.is-compact .case__media {
+  height: min(20vh, 10rem);
+}
+.hscroll.is-compact .stop__img {
+  height: min(16vh, 8rem);
+}
+.hscroll.is-compact .stop__text,
+.hscroll.is-compact .case__text {
+  padding: var(--space-4);
+}
+.is-pinned .stop__card {
+  /* the picture keeps its height; the text takes what is left */
+  grid-template-rows: auto 1fr;
+}
+/* lower still: the picture stands beside the text */
+.hscroll.is-side .case {
+  grid-template-rows: none;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+}
+.hscroll.is-side .stop__card {
+  grid-template-rows: none;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr);
+}
+.hscroll.is-side .case__media,
+.hscroll.is-side .stop__img {
+  position: relative;
+  aspect-ratio: auto;
+  height: auto;
+  min-height: 100%;
+}
+.hscroll.is-side .case__media img,
+.hscroll.is-side .stop__img img {
+  /* out of the flow: the text alone decides how tall the card is */
+  position: absolute;
+  inset: 0;
+}
+/* an opening card taller than the window is not held: it scrolls like any other block */
+.threshold.is-loose {
+  height: auto;
+}
+.threshold.is-loose .threshold__stick {
+  position: static;
+  height: auto;
+  min-height: 100vh;
 }
 .case {
   display: grid;
@@ -572,13 +642,16 @@
 .origin__time .mono-label {
   margin-top: 0;
 }
+ol.tl[role='list'] {
+  /* the shared reset (ol[role='list'] { padding: 0 }) outweighs a class alone */
+  padding-left: 2rem;
+}
 .tl {
   --tl: 1;
   position: relative;
   display: grid;
   gap: var(--space-5);
   margin-top: var(--space-4);
-  padding-left: 2rem;
 }
 .tl::before,
 .tl::after {
@@ -792,6 +865,9 @@
 .seed:has(.seed__btn:focus-visible) {
   z-index: 3;
 }
+.founders__seeds {
+  min-width: 0;
+}
 .seed__name {
   position: absolute;
   left: 50%;
@@ -807,6 +883,16 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--dur-fast) var(--ease-out);
+}
+/* the name of a portrait near an edge opens towards the middle, so it never leaves the page */
+.seed--l .seed__name {
+  left: 0;
+  transform: none;
+}
+.seed--r .seed__name {
+  left: auto;
+  right: 0;
+  transform: none;
 }
 .seed:has(.seed__btn:hover) .seed__name,
 .seed:has(.seed__btn:focus-visible) .seed__name {
@@ -899,6 +985,65 @@
   line-height: 1.35;
   text-align: center;
   pointer-events: none;
+}
+/* the graph: the same box as the globe, a little taller on a phone so the regions have room */
+.graph {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 6;
+  border-radius: var(--radius-md);
+  background: radial-gradient(70% 60% at 50% 50%, var(--bg-raised), var(--bg-sunk));
+  border: 1px solid var(--hair);
+  touch-action: pan-y;
+}
+.graph canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.graph__over {
+  cursor: pointer;
+  border-radius: var(--radius-md);
+}
+.globe[hidden],
+.graph[hidden] {
+  display: none;
+}
+@media (min-width: 700px) {
+  .graph {
+    aspect-ratio: 1;
+  }
+}
+.atlas__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.seg__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}
+.legend__region,
+.legend__country {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  background: var(--accent-teal);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-teal) 20%, transparent);
+}
+.legend__country {
+  width: 0.7rem;
+  height: 0.7rem;
+  background: none;
+  box-shadow: none;
+  border: 1.5px solid var(--accent-teal);
+}
+.legend .fine {
+  margin-top: var(--space-3);
 }
 .atlas__tools {
   display: flex;
@@ -1111,8 +1256,13 @@
   transform: scale(1.12) rotate(-3deg);
 }
 .fruit__short {
-  font-size: var(--text-2xl);
+  font-size: clamp(1.3rem, 0.8rem + 0.9vw, 2rem);
   color: var(--tone);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.fruit__link {
+  min-width: 0;
 }
 .fruit__name {
   font-weight: var(--weight-semibold);
@@ -1224,6 +1374,9 @@
   gap: var(--space-3);
   margin-top: var(--space-4);
 }
+.people.is-short > :nth-child(n + 13) {
+  display: none;
+}
 .person__btn {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -1300,19 +1453,28 @@ a.logo__link:hover {
 }
 .logo__img {
   /* logos are drawn for paper: give them paper */
-  display: grid;
-  place-items: center;
+  position: relative;
+  display: block;
   aspect-ratio: 16 / 9;
-  padding: var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--paper);
+  overflow: hidden;
 }
 .logo__img img {
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
+  /* out of the flow, so a large file can never stretch its box */
+  position: absolute;
+  inset: var(--space-3);
+  width: calc(100% - 2 * var(--space-3));
+  height: calc(100% - 2 * var(--space-3));
+  max-width: none;
   object-fit: contain;
+}
+.logo__link {
+  min-width: 0;
+}
+.logo__name,
+.logo__meta {
+  overflow-wrap: anywhere;
 }
 .logo__name {
   font-size: var(--text-xs);
@@ -1894,4 +2056,14 @@ a.logo__link:hover {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
     align-items: start;
   }
+}
+
+/* every address inside the page lands below the header */
+.globe,
+.graph,
+.atlas__list,
+.term,
+.case,
+.stop {
+  scroll-margin-top: calc(var(--header-h) + var(--space-4));
 }

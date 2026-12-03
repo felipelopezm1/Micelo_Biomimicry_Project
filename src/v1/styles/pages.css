@@ -291,6 +291,7 @@
 }
 .door__text {
   display: -webkit-box;
+  align-self: start; /* not stretched down its row, or a fourth line shows cut in half under the clamp */
   overflow: hidden;
   color: var(--text-muted);
   font-size: var(--text-sm);
@@ -475,6 +476,8 @@
   gap: 0.15rem;
 }
 .toc__title {
+  display: inline-block;
+  padding-block: 0.15em; /* one-line titles reach 24 px of height */
   color: var(--heading);
   font-weight: var(--weight-semibold);
   line-height: 1.35;
@@ -1122,9 +1125,15 @@
 }
 .wall__item {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* a wide logo file must not widen its cell */
   align-content: start;
   gap: 0.35rem;
+  min-width: 0;
   max-width: none;
+}
+.wall__name,
+.wall__meta {
+  overflow-wrap: anywhere;
 }
 .wall__name {
   color: var(--heading);
