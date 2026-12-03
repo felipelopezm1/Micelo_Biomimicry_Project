@@ -118,7 +118,7 @@ export function footerHTML({ c, t, lang }) {
       <p class="site-footer__legal">© ${String(new Date().getFullYear())} ${c.ui.footer.rights}. ${c.ui.footer.openAccess}</p>
       <div class="site-footer__actions">
         <button type="button" class="site-footer__pause" data-bg-toggle aria-pressed="false">${icon('pause', 15)}<span data-bg-toggle-label>${t('bg.pause')}</span></button>
-        <a class="site-footer__versions" href="/">${t('footer.versions')}</a>
+        <a class="site-footer__versions" href="https://ri3-tres-versiones.vercel.app">${t('footer.versions')}</a>
       </div>
     </div>
   </div>`;
