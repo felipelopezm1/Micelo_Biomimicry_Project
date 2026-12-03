@@ -24,7 +24,7 @@ function htmlUnder(folder) {
 
 /**
  * The pages of the site. The chooser and the brand sheet are fixed; every
- * .html file a builder adds anywhere under v1/, v2/ or v3/ becomes a page by
+ * .html file a builder adds anywhere under v2/ becomes a page by
  * itself. `npm run dev` serves a new page at once; `npm run build` picks it
  * up on its next run.
  */
@@ -32,9 +32,7 @@ function pages() {
   const files = [
     resolve(root, 'index.html'),
     resolve(root, 'brand/index.html'),
-    ...htmlUnder('v1'),
     ...htmlUnder('v2'),
-    ...htmlUnder('v3'),
   ];
   return Object.fromEntries(
     files.map((file) => [relative(root, file).replace(/\\/g, '/').replace(/\.html$/, ''), file]),

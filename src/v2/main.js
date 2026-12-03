@@ -126,7 +126,7 @@ function renderChrome() {
       <div class="foot__col">
         <h2 class="mono-label">${esc(t.version)}</h2>
         <p>${esc(t.builtAs)}</p>
-        <p><a class="arrowlink" href="/">${icon('arrow', 16)} ${esc(t.backToChooser)}</a></p>
+        <p><a class="arrowlink" href="https://ri3-tres-versiones.vercel.app">${icon('arrow', 16)} ${esc(t.backToChooser)}</a></p>
         <p class="fine">${esc(t.footerNote)}</p>
       </div>
     </div>
