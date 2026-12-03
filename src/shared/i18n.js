@@ -33,6 +33,25 @@ function stored() {
   }
 }
 
+function remember(lang) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, lang);
+  } catch {
+    /* not remembered, still applied */
+  }
+}
+
+/** Take ?lang= out of the address, keeping the rest of it and the hash. */
+function dropLangParam() {
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('lang');
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  } catch {
+    /* an address that cannot be rewritten: the choice is remembered all the same */
+  }
+}
+
 function fromBrowser() {
   const prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
   for (const pref of prefs) {
@@ -43,14 +62,23 @@ function fromBrowser() {
 }
 
 /**
- * The language to show: `?lang=` in the address, then the reader's earlier
- * choice (localStorage), then the browser's languages, then Spanish.
+ * The language to show: `?lang=` in the address (taken as the reader's
+ * choice, remembered, and removed from the address so it counts once), then
+ * the reader's earlier choice (localStorage), then the browser's languages,
+ * then Spanish.
  * @returns {'es'|'en'}
  */
 export function getLang() {
   if (current) return current;
   if (typeof window === 'undefined') return DEFAULT_LANG;
   const fromUrl = normalise(new URLSearchParams(window.location.search).get('lang'));
+  if (fromUrl) {
+    // A valid ?lang= (a shared link) counts once: it becomes the reader's
+    // choice and leaves the address, so a later Back or reload of this entry
+    // does not undo a language the reader picked since.
+    if (fromUrl !== stored()) remember(fromUrl);
+    dropLangParam();
+  }
   current = fromUrl || stored() || fromBrowser() || DEFAULT_LANG;
   document.documentElement.lang = current;
   return current;
@@ -67,22 +95,21 @@ export function setLang(lang) {
   if (!next) return getLang();
   const changed = next !== getLang();
   current = next;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, next);
-  } catch {
-    /* not remembered, still applied */
-  }
+  remember(next);
   document.documentElement.lang = next;
   const url = new URL(window.location.href);
   if (url.searchParams.has('lang')) {
     url.searchParams.set('lang', next);
     window.history.replaceState(window.history.state, '', url);
   }
-  if (changed) {
-    for (const fn of listeners) fn(next);
-    window.dispatchEvent(new CustomEvent(EVENT, { detail: { lang: next } }));
-  }
+  if (changed) announce(next);
   return next;
+}
+
+/** Tell every subscriber, and the window (`ri3:langchange`, detail.lang). */
+function announce(lang) {
+  for (const fn of listeners) fn(lang);
+  window.dispatchEvent(new CustomEvent(EVENT, { detail: { lang } }));
 }
 
 /**
@@ -95,15 +122,26 @@ export function onLangChange(fn) {
   return () => listeners.delete(fn);
 }
 
-// another tab changed the language: follow it
+// another tab changed the language: follow it, the same way setLang tells it
 if (typeof window !== 'undefined') {
-  window.addEventListener('storage', (event) => {
-    if (event.key !== STORAGE_KEY) return;
-    const next = normalise(event.newValue);
+  // a page brought back from the back-forward cache missed the changes made
+  // meanwhile: catch up with the reader's choice
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted || !current) return;
+    const next = stored();
     if (next && next !== current) {
       current = next;
       document.documentElement.lang = next;
-      for (const fn of listeners) fn(next);
+      announce(next);
+    }
+  });
+  window.addEventListener('storage', (event) => {
+    if (event.key !== STORAGE_KEY) return;
+    const next = normalise(event.newValue);
+    if (next && next !== getLang()) {
+      current = next;
+      document.documentElement.lang = next;
+      announce(next);
     }
   });
 }
@@ -114,7 +152,8 @@ const cache = new Map();
 
 /**
  * Load the content of a language (a dynamic import, cached).
- * Falls back to Spanish when the language's file is missing, and resolves to
+ * Falls back to Spanish when the language's file is missing or fails to load
+ * (a failure is not cached, so a later call tries again), and resolves to
  * an empty object when there is no content at all, so a page can still render.
  * @param {string} [lang] default: `getLang()`
  * @returns {Promise<object>}
@@ -123,10 +162,19 @@ export function loadContent(lang = getLang()) {
   const want = normalise(lang) || DEFAULT_LANG;
   if (cache.has(want)) return cache.get(want);
   const load = files[`./content/${want}.json`] || files[`./content/${DEFAULT_LANG}.json`];
-  const promise = load
-    ? load().then((module) => module.default ?? module)
-    : Promise.resolve({});
   if (!load) console.warn(`[i18n] no content file for "${want}" in src/shared/content/`);
+  const promise = load
+    ? load()
+        .then((module) => module.default ?? module)
+        .catch((error) => {
+          // a failed import (a lost connection, a chunk gone after a deploy) is
+          // not kept: the next call tries again. Meanwhile Spanish stands in.
+          cache.delete(want);
+          if (want === DEFAULT_LANG) throw error;
+          console.warn(`[i18n] could not load the "${want}" content; showing Spanish`, error);
+          return loadContent(DEFAULT_LANG);
+        })
+    : Promise.resolve({});
   cache.set(want, promise);
   return promise;
 }

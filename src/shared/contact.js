@@ -4,9 +4,10 @@
  * A contact form here writes an email in the visitor's own mail program: it
  * builds a `mailto:` address with the subject and the message filled in and
  * opens it. Nothing is sent to any server and no third-party form service is
- * used. When no mail program answers (a shared computer, a browser with no
- * handler), a visible fallback shows the address with a copy button, and a
- * second button copies the whole message.
+ * used. A page cannot know whether a mail program answered (a shared computer,
+ * a browser with no handler, a "choose an app" dialog the visitor cancelled),
+ * so after every submit a visible fallback shows the address with a copy
+ * button, and a second button copies the whole message.
  *
  *   import { bindContactForm, composeMailto, CONTACT_EMAIL } from '/src/shared/contact.js';
  *
@@ -18,9 +19,14 @@
  * The form needs nothing special: real <label>s, `name` on every control,
  * `required` where it applies. Optional hooks:
  *   - a control named "subject" or "asunto" (or with data-subject) feeds the subject line;
- *   - data-label="..." on a control overrides the label used in the message;
+ *   - data-label="..." on a control overrides the label used in the message
+ *     (without it, the <label>'s own words are used, leaving out hints,
+ *     "required"/"optional" notes, aria-hidden marks and visually hidden text);
  *   - an element with [data-contact-status] receives the status text (else one is added);
  *   - an element with [data-contact-fallback] is used as the fallback panel (else one is added).
+ *
+ * Messages already on screen (the status line, the errors, the fallback
+ * panel) follow a change of language while they show.
  */
 
 /** The network's coordination address. */
@@ -101,12 +107,13 @@ const LABELS = {
     invalid: 'Revisa este campo.',
     summary: 'Falta completar algún campo. Revisa los marcados.',
     opening: 'Abriendo tu programa de correo…',
-    opened: 'Tu programa de correo se abrió con el mensaje listo. Revísalo y envíalo desde ahí.',
+    opened: 'Si tu programa de correo se abrió, el mensaje está listo: revísalo y envíalo desde ahí.',
     fallbackTitle: '¿No se abrió tu programa de correo?',
     fallbackText: 'Escríbenos directamente a esta dirección. Puedes copiarla, y copiar también el mensaje que acabas de escribir.',
     copy: 'Copiar dirección',
     copyMessage: 'Copiar mensaje',
     copied: 'Copiado',
+    copyFailed: 'No se pudo copiar. Selecciona el texto y cópialo a mano.',
     retry: 'Intentar abrir de nuevo',
     yes: 'Sí',
   },
@@ -116,12 +123,13 @@ const LABELS = {
     invalid: 'Check this field.',
     summary: 'Some fields are missing. Check the ones marked.',
     opening: 'Opening your mail program…',
-    opened: 'Your mail program opened with the message ready. Review it and send it from there.',
+    opened: 'If your mail program opened, the message is ready there: review it and send it from there.',
     fallbackTitle: 'Did your mail program not open?',
     fallbackText: 'Write to us directly at this address. You can copy it, and copy the message you just wrote as well.',
     copy: 'Copy address',
     copyMessage: 'Copy message',
     copied: 'Copied',
+    copyFailed: 'Could not copy. Select the text and copy it by hand.',
     retry: 'Try opening again',
     yes: 'Yes',
   },
@@ -134,15 +142,19 @@ export async function copyText(text) {
     return true;
   } catch {
     // older browsers, or a page that is not in a secure context
+    const focused = document.activeElement;
     try {
       const area = document.createElement('textarea');
       area.value = text;
       area.setAttribute('readonly', '');
-      area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      // 16px: iOS does not zoom into it
+      area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
       document.body.append(area);
       area.select();
+      area.setSelectionRange(0, area.value.length); // select() alone selects nothing on iOS
       const ok = document.execCommand('copy');
       area.remove();
+      if (focused && typeof focused.focus === 'function') focused.focus({ preventScroll: true });
       return ok;
     } catch {
       return false;
@@ -150,17 +162,29 @@ export async function copyText(text) {
   }
 }
 
+// what a label holds besides its name: the control, hints, "required" and
+// "optional" notes, marks for the eye only and words for screen readers only
+const NOT_NAME = 'input,select,textarea,button,output,small,.hint,[data-hint],[aria-hidden="true"],.visually-hidden,.sr-only,[hidden]';
+const NOTE_CLASS = /(^|[_-])(req|required|opt|optional|hint|help|note)$/;
+
+function nameText(node) {
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent;
+  if (node.nodeType !== Node.ELEMENT_NODE) return '';
+  if (node.matches(NOT_NAME) || [...node.classList].some((c) => NOTE_CLASS.test(c))) return '';
+  return [...node.childNodes].map(nameText).join(' ');
+}
+
 function labelOf(control) {
   if (control.dataset.label) return control.dataset.label;
   const label = control.labels && control.labels[0];
   if (label) {
-    // the label's own text, without the text of anything nested in it (hints, the control itself)
+    // the label's own words, at any depth, without the notes nested in it
     const text = [...label.childNodes]
-      .filter((node) => node.nodeType === Node.TEXT_NODE || (node.nodeType === Node.ELEMENT_NODE && !node.matches('input,select,textarea,small,.hint,[aria-hidden="true"]')))
-      .map((node) => node.textContent)
+      .map(nameText)
       .join(' ')
       .replace(/\s+/g, ' ')
-      .trim();
+      .trim()
+      .replace(/\s*\((?:obligatori[oa]|opcional|required|optional)\)\s*$/i, '');
     if (text) return text.replace(/[:*\s]+$/, '');
   }
   return control.getAttribute('aria-label') || control.name;
@@ -171,8 +195,9 @@ function labelOf(control) {
  *
  * On submit it checks the required fields (and email formats), shows an
  * error under each field that fails and moves the focus to the first, then
- * builds the mailto and opens it. If the page shows no sign that a mail
- * program took over, the fallback panel appears.
+ * builds the mailto and opens it, and shows the fallback panel: a page cannot
+ * tell whether a mail program answered (a cancelled "choose an app" dialog
+ * blurs the window just as a mail program does).
  *
  * @param {HTMLFormElement} form
  * @param {object} options
@@ -180,8 +205,9 @@ function labelOf(control) {
  * @param {string} [options.subjectPrefix] put before the subject, e.g. "[RI³ web]"
  * @param {'es'|'en'|(() => string)} [options.lang] language of the messages (default: <html lang>); a function is read at each submit
  * @param {object} [options.labels] override any message (see LABELS in this file), per language: `{ es: {...}, en: {...} }`
- * @param {'auto'|'always'} [options.fallback='auto'] 'always' shows the fallback panel after every submit
- * @param {number} [options.fallbackDelay=1400] ms to wait for a mail program before showing the fallback
+ * @param {'always'|'auto'} [options.fallback='always'] 'always' shows the fallback panel after every
+ *   submit; 'auto' (the old guess) shows it only when the window did not blur or hide within the delay
+ * @param {number} [options.fallbackDelay=1400] ms to wait for a sign of a mail program (the status line, and 'auto')
  * @param {(detail: {url: string, subject: string, body: string}) => void} [options.onCompose] called just before the mailto opens
  * @returns {{ destroy: () => void, showFallback: () => void, compose: () => {url: string, subject: string, body: string} }}
  */
@@ -189,7 +215,7 @@ export function bindContactForm(form, options = {}) {
   const {
     to = CONTACT_EMAIL,
     subjectPrefix = '',
-    fallback = 'auto',
+    fallback = 'always',
     fallbackDelay = 1400,
     onCompose,
   } = options;
@@ -239,12 +265,16 @@ export function bindContactForm(form, options = {}) {
   panel.setAttribute('role', 'region');
   panel.tabIndex = -1;
   let last = { url: composeMailto({ to }), subject: '', body: '' };
+  const filled = new WeakSet(); // the panel's words this file wrote (the page's own are left alone)
 
   const fillPanel = () => {
     const t = text();
     const set = (selector, value) => {
       const el = panel.querySelector(selector);
-      if (el && (built || !el.textContent.trim())) el.textContent = value;
+      if (el && (built || filled.has(el) || !el.textContent.trim())) {
+        el.textContent = value;
+        filled.add(el);
+      }
       return el;
     };
     const title = set('[data-contact-title]', t.fallbackTitle);
@@ -266,16 +296,33 @@ export function bindContactForm(form, options = {}) {
     if (retry && retry.tagName === 'A') retry.href = last.url;
   };
 
+  /* status line: what it says is kept as a key, so it can be said again in another language */
+  let said = null;
+  const say = (key, extra = '') => {
+    said = key ? { key, extra } : null;
+    status.textContent = key ? `${text()[key]}${extra}` : '';
+  };
+
+  let flashTimer = 0;
+  let unflash = null; // puts back the words of the button that says "Copied"
   const flash = async (button, value) => {
-    const t = text();
-    const before = button.textContent;
     const ok = await copyText(value);
-    if (!ok) return;
-    button.textContent = t.copied;
-    status.textContent = `${t.copied}: ${value.length > 80 ? `${value.slice(0, 77)}…` : value}`;
-    window.setTimeout(() => {
-      button.textContent = before;
-    }, 1800);
+    window.clearTimeout(flashTimer);
+    unflash?.();
+    if (!ok) {
+      say('copyFailed');
+      return;
+    }
+    say('copied', `: ${value.length > 80 ? `${value.slice(0, 77)}…` : value}`);
+    const before = button.textContent;
+    unflash = () => {
+      unflash = null;
+      // words this file wrote come back in the language of now; the page's own as they were
+      if (filled.has(button)) fillPanel();
+      else button.textContent = before;
+    };
+    button.textContent = text().copied;
+    flashTimer = window.setTimeout(unflash, 1800);
   };
   const onPanelClick = (event) => {
     const copy = event.target.closest('[data-contact-copy]');
@@ -293,6 +340,7 @@ export function bindContactForm(form, options = {}) {
   /* validation */
   const errorId = (control) => `${uid}-error-${control.name.replace(/[^\w-]/g, '_')}`;
   const clearError = (control) => {
+    errorKinds.delete(control);
     control.removeAttribute('aria-invalid');
     const id = errorId(control);
     document.getElementById(id)?.remove();
@@ -300,7 +348,14 @@ export function bindContactForm(form, options = {}) {
     if (described.length) control.setAttribute('aria-describedby', described.join(' '));
     else control.removeAttribute('aria-describedby');
   };
-  const showError = (control, message) => {
+  const errorKinds = new Map(); // control -> the LABELS key of its message (null: the page's own data-error)
+  const messageFor = (control) => {
+    const t = text();
+    const v = control.validity;
+    const kind = v.valueMissing ? 'required' : v.typeMismatch && control.type === 'email' ? 'email' : control.dataset.error ? null : 'invalid';
+    return { kind, message: kind ? t[kind] : control.dataset.error };
+  };
+  const showError = (control, message, kind = null) => {
     clearError(control);
     control.setAttribute('aria-invalid', 'true');
     const id = errorId(control);
@@ -308,13 +363,13 @@ export function bindContactForm(form, options = {}) {
     note.className = 'field-error';
     note.id = id;
     note.textContent = message;
+    errorKinds.set(control, kind);
     // for a group of radios or checkboxes the note goes after the group
     const anchor = control.type === 'radio' || control.type === 'checkbox' ? control.closest('fieldset, label') || control : control;
     anchor.insertAdjacentElement('afterend', note);
     control.setAttribute('aria-describedby', [control.getAttribute('aria-describedby'), id].filter(Boolean).join(' '));
   };
   const validate = () => {
-    const t = text();
     let first = null;
     const seenGroups = new Set();
     for (const control of controls()) {
@@ -324,9 +379,8 @@ export function bindContactForm(form, options = {}) {
       }
       clearError(control);
       if (control.checkValidity()) continue;
-      const v = control.validity;
-      const message = v.valueMissing ? t.required : v.typeMismatch && control.type === 'email' ? t.email : control.dataset.error || t.invalid;
-      showError(control, message);
+      const { kind, message } = messageFor(control);
+      showError(control, message, kind);
       first = first || control;
     }
     return first;
@@ -386,20 +440,22 @@ export function bindContactForm(form, options = {}) {
   let timer = 0;
   const onSubmit = (event) => {
     event.preventDefault();
-    const t = text();
     const firstInvalid = validate();
     if (firstInvalid) {
-      status.textContent = t.summary;
+      say('summary');
       firstInvalid.focus();
       return;
     }
     last = compose();
     onCompose?.(last);
-    status.textContent = t.opening;
+    say('opening');
     fillPanel();
 
-    // A mail program taking over blurs the window or hides the page. No such
-    // sign within the delay: assume nothing answered and show the fallback.
+    // A mail program taking over blurs the window or hides the page, and so
+    // does a "choose an app" dialog the visitor cancels: a sign, not a proof.
+    // With a sign the status line says the message may be ready there; with
+    // none the panel takes the focus. 'always' (the default) shows the panel
+    // either way; 'auto' shows it only without a sign.
     let answered = false;
     const mark = () => {
       answered = true;
@@ -414,10 +470,10 @@ export function bindContactForm(form, options = {}) {
       window.removeEventListener('blur', mark);
       document.removeEventListener('visibilitychange', onVisibility);
       if (answered) {
-        status.textContent = t.opened;
+        say('opened');
         if (fallback === 'always') showFallback();
       } else {
-        status.textContent = '';
+        say(null);
         showFallback();
         panel.focus({ preventScroll: false });
       }
@@ -429,11 +485,34 @@ export function bindContactForm(form, options = {}) {
   };
   form.addEventListener('submit', onSubmit);
 
+  /* a change of language: what is on screen now says it again in the new one */
+  let langTimer = 0;
+  const relabel = () => {
+    window.clearTimeout(langTimer);
+    // after the page's own handlers, so options.lang() already gives the new language
+    langTimer = window.setTimeout(() => {
+      if (!form.isConnected) return;
+      if (said) status.textContent = `${text()[said.key]}${said.extra}`;
+      for (const [control, kind] of errorKinds) {
+        const note = document.getElementById(errorId(control));
+        if (note && kind) note.textContent = text()[kind];
+      }
+      if (!panel.hidden) fillPanel();
+    }, 0);
+  };
+  window.addEventListener('ri3:langchange', relabel);
+  const langWatch = typeof MutationObserver !== 'undefined' ? new MutationObserver(relabel) : null;
+  langWatch?.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+
   return {
     compose,
     showFallback,
     destroy() {
       window.clearTimeout(timer);
+      window.clearTimeout(langTimer);
+      window.clearTimeout(flashTimer);
+      window.removeEventListener('ri3:langchange', relabel);
+      langWatch?.disconnect();
       form.removeEventListener('submit', onSubmit);
       form.removeEventListener('input', onInput);
       form.removeEventListener('change', onInput);

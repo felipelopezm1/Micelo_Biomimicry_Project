@@ -43,7 +43,7 @@ const strings = {
     'brand.text':
       'Los tres logos candidatos y el elegido, la paleta con sus cifras de contraste, la tipografía y el logo creciendo punto a punto.',
     'brand.cta': 'Ver la hoja de marca',
-    'foot.note': 'Propuesta en curso: las tres versiones se están construyendo.',
+    'foot.note': 'Propuesta para la RI³: las tres versiones están construidas y se pueden recorrer enteras.',
   },
   en: {
     title: 'RI³ · Biomimicry Network · Three versions of the site',
@@ -82,7 +82,7 @@ const strings = {
     'brand.text':
       'The three logo candidates and the chosen one, the palette with its contrast figures, the type and the mark growing dot by dot.',
     'brand.cta': 'See the brand sheet',
-    'foot.note': 'Proposal in progress: the three versions are being built.',
+    'foot.note': 'A proposal for RI³: the three versions are built and can be explored in full.',
   },
 };
 

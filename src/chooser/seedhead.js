@@ -140,7 +140,13 @@ export function initSeedhead(canvas, options = {}) {
   // Growth runs on the wall clock, so a slow or throttled device still ends on
   // the whole head; and if no frame arrives at all, the finished head is drawn.
   let born = null;
-  const stop = visibleLoop(canvas, (_, delta) => {
+  const stop = visibleLoop(canvas, (_, delta, info) => {
+    // under reduced motion the loop draws one still frame: the whole head
+    if (info?.still) {
+      born = born ?? performance.now();
+      draw(99, 0);
+      return;
+    }
     const now = performance.now();
     if (born === null) born = now;
     draw((now - born) / 1000, delta);

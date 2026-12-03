@@ -13,3 +13,77 @@
 @import '@fontsource-variable/bricolage-grotesque/opsz.css';
 @import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
 @import '@fontsource-variable/atkinson-hyperlegible-next/wght-italic.css';
+
+/*
+ * Metric-matched fallbacks. Until the web fonts arrive (font-display: swap),
+ * text is set in a local Arial (Liberation Sans on Linux: the same metrics)
+ * scaled and placed to take the room the web font will take, so the page
+ * does not jump when they swap. The numbers were measured against the
+ * site's own Spanish and English text (see scripts/check-regress.mjs
+ * fontshift): size-adjust is the web font's width over Arial's, the overrides
+ * are the web font's ascent, descent and line gap divided by size-adjust.
+ * Display: Bricolage 400 ~ Arial; Bricolage 600 and 700 at heading sizes
+ * ~ 0.97 of Arial Bold. Text: Atkinson 400 ~ 0.99 of Arial; 600 and 700
+ * ~ 0.98 of Arial Bold. Ascent and descent: Bricolage 0.93 and 0.27,
+ * Atkinson 0.98 and 0.32, no line gap.
+ */
+@font-face {
+  font-family: 'RI3 Display Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  font-weight: 100 549;
+  font-style: normal;
+  size-adjust: 100%;
+  ascent-override: 93%;
+  descent-override: 27%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'RI3 Display Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  font-weight: 550 1000;
+  font-style: normal;
+  size-adjust: 97%;
+  ascent-override: 95.9%;
+  descent-override: 27.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'RI3 Text Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  font-weight: 100 549;
+  font-style: normal;
+  size-adjust: 99%;
+  ascent-override: 99%;
+  descent-override: 32.3%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'RI3 Text Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  font-weight: 550 1000;
+  font-style: normal;
+  size-adjust: 98%;
+  ascent-override: 100%;
+  descent-override: 32.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'RI3 Text Fallback';
+  src: local('Arial Italic'), local('Arial-ItalicMT'), local('Liberation Sans Italic'), local('LiberationSans-Italic');
+  font-weight: 100 549;
+  font-style: italic;
+  size-adjust: 99%;
+  ascent-override: 99%;
+  descent-override: 32.3%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'RI3 Text Fallback';
+  src: local('Arial Bold Italic'), local('Arial-BoldItalicMT'), local('Liberation Sans Bold Italic'), local('LiberationSans-BoldItalic');
+  font-weight: 550 1000;
+  font-style: italic;
+  size-adjust: 98%;
+  ascent-override: 100%;
+  descent-override: 32.7%;
+  line-gap-override: 0%;
+}

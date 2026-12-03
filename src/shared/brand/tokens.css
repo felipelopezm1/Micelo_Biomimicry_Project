@@ -55,8 +55,10 @@
   --spore-wash-dark: #221d38;
 
   /* ------------------------------------------------------------------ type */
-  --font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
-  --font-text: 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', Verdana, 'Segoe UI', system-ui, sans-serif;
+  /* the RI3 ... Fallback faces (fonts.css) are Arial sized to the web fonts, so
+     the page hardly moves when the web fonts arrive */
+  --font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'RI3 Display Fallback', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  --font-text: 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', 'RI3 Text Fallback', Verdana, 'Segoe UI', system-ui, sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Code', 'Menlo', 'Consolas', monospace;
 
   /* a fluid scale: each step grows between a 360 px and a 1440 px viewport */
